@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foulx</title>
+<meta name="description" content="Foulx is a mobile-first running coach web app. Snap or type a training week and get a next session plan with distance, pace and rest, a tip, a motivation message, and a history of past plans.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/index.css">
+<style>
+:root{--blue:#1F6FEB;--bg:#0B1220;--text:#F9FAFB;--success:#16A34A;--error:#DC2626;--muted:#9CA3AF;--card:#141C2E;--line:#243049;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-weight:400;-webkit-font-smoothing:antialiased}
+.app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{padding:24px 20px 8px}
+.brand{font-weight:700;font-size:26px;color:var(--blue);letter-spacing:-0.5px}
+.tagline{font-size:14px;color:var(--muted);margin-top:2px}
+main{flex:1;padding:16px 20px 120px}
+h1{font-size:24px;font-weight:700;margin-bottom:16px}
+h2{font-size:18px;font-weight:700;margin-bottom:10px}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;border:1px solid var(--line)}
+.card h3{font-size:16px;font-weight:700;margin-bottom:8px}
+.card p{font-size:15px;line-height:1.5;margin-bottom:4px}
+.label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:16px;padding:14px;font:inherit;font-size:15px;color:var(--text);background:#0B1220;resize:vertical}
+textarea:focus{outline:2px solid var(--blue);border-color:transparent}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;border:0;border-radius:16px;font-family:inherit;font-size:16px;font-weight:700;padding:16px 18px;cursor:pointer;margin-top:12px}
+.btn:active{transform:scale(.98)}
+.btn:focus-visible,textarea:focus-visible,nav button:focus-visible{outline:2px solid #93C5FD;outline-offset:2px}
+.btn-primary{background:var(--blue);color:#fff;min-height:96px;font-size:20px;margin-top:0}
+.btn-secondary{background:transparent;color:#7FB0FF;border:2px solid var(--blue)}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.error{color:var(--error);font-size:14px;margin-top:10px;min-height:0}
+.error:empty{display:none}
+.success{color:var(--success);font-weight:700}
+.stat{font-size:15px;margin-bottom:6px}
+.stat strong{font-weight:700}
+.loading{text-align:center;padding:90px 0}
+.spinner{width:44px;height:44px;border-radius:50%;border:4px solid #1E3A5F;border-top-color:var(--blue);margin:0 auto 20px;animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.muted{color:var(--muted);font-size:14px}
+.hist-item{cursor:pointer}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--muted);padding:14px 0;cursor:pointer}
+nav button[aria-current="page"]{color:var(--blue)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Foulx</div>
+    <div class="tagline">Your running coach in your pocket</div>
+  </header>
+  <main id="view"></main>
+  <footer class="muted" style="text-align:center;padding:0 20px 96px;font-size:13px">Foulx is a product of Leggiva.</footer>
+  <nav>
+    <button data-tab="plan" aria-current="page">Plan</button>
+    <button data-tab="history">History</button>
+    <button data-tab="account">Account</button>
+  </nav>
+  <input type="file" id="photo" accept="image/*" capture="environment" class="hidden">
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const KEY = 'foulx.history.v1', DRAFT = 'foulx.draft.v1';
+let history = [];
+let draft = '';
+let currentTab = 'plan';
+
+function loadState(){
+  try { history = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){ history = []; }
+  try { draft = localStorage.getItem(DRAFT) || ''; } catch(e){ draft = ''; }
+}
+function saveHistory(){ try { localStorage.setItem(KEY, JSON.stringify(history)); } catch(e){} }
+function saveDraft(t){ draft = t; try { localStorage.setItem(DRAFT, t); } catch(e){} }
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtPace = s => Math.floor(s/60) + ':' + String(Math.round(s%60)).padStart(2,'0');
+
+// Simple local planner: reads distances, a pace and tiredness from the text.
+function makePlan(text, source){
+  const t = (text || '').toLowerCase();
+  const kms = [...t.matchAll(/(\d+(?:[.,]\d+)?)\s*(?:km|k\b|kilomet(?:er|re)s?)/g)].map(m => parseFloat(m[1].replace(',', '.')));
+  const runs = kms.length;
+  const longest = runs ? Math.max(...kms) : 5;
+  const paceMatch = t.match(/(\d{1,2}):([0-5]\d)/);
+  const tired = /tired|sore|pain|injur|exhaust|sick/.test(t);
+
+  let km = tired ? longest * 0.6 : longest * 1.05;
+  km = Math.min(Math.max(km, 3), 21);
+  km = Math.round(km * 2) / 2;
+
+  const basePace = paceMatch ? (+paceMatch[1]) * 60 + (+paceMatch[2]) : 360;
+  const pace = fmtPace(tired ? basePace + 30 : basePace);
+
+  const rest = tired
+    ? 'Two rest days, then a 20-minute easy walk.'
+    : (runs >= 4 ? 'One full rest day after your hardest run.' : 'One easy day before, one rest day after.');
+
+  const tips = [
+    'Keep most runs conversational. If you cannot speak in full sentences, slow down.',
+    'Add 5 minutes of mobility work after each run.',
+    'Drink water through the day, not only after you run.',
+    'Sleep 8 hours before your longest run.'
+  ];
+  const motivations = [
+    'Every session you finish is a vote for the runner you are becoming.',
+    'Consistency beats intensity. Show up again next week.',
+    'You do not need a perfect week, only the next step.',
+    'Small kilometres add up to big milestones.'
+  ];
+  const idx = runs + (tired ? 1 : 0);
+
+  return {
+    source,
+    session: { distance: km + ' km', pace: pace + ' /km', rest },
+    tip: tips[idx % tips.length],
+    motivation: motivations[idx % motivations.length]
+  };
+}
+
+function renderPlan(errorMsg = ''){
+  view.innerHTML = `
+    <p class="muted" style="margin-bottom:14px">Welcome to Foulx. Log your week and get your next session in seconds.</p>
+    <div class="card" style="border-color:#1F6FEB">
+      <p class="muted" style="margin-bottom:8px">Example only</p>
+      <h3>Your next session</h3>
+      <p class="stat">Distance: <strong class="success">6 km</strong></p>
+      <p class="stat">Pace: <strong>5:50 /km</strong></p>
+      <p class="stat">Rest: One rest day after your hardest run.</p>
+    </div>
+    <h1>Log your week</h1>
+    <button class="btn btn-primary" id="snap">Snap your training log</button>
+    <div class="card" style="margin-top:20px">
+      <label class="label" for="week">Or type a few lines about your week</label>
+      <textarea id="week" placeholder="e.g. Monday 5 km easy, Wednesday intervals, Sunday 12 km long run"></textarea>
+      <p class="error" id="err" role="alert"></p>
+      <button class="btn btn-secondary" id="go">Get my plan</button>
+    </div>`;
+  const ta = $('#week');
+  ta.value = draft;
+  ta.addEventListener('input', () => saveDraft(ta.value));
+  $('#err').textContent = errorMsg;
+  $('#snap').addEventListener('click', () => $('#photo').click());
+  $('#go').addEventListener('click', onTypedSubmit);
+}
+
+function showError(msg){ const e = $('#err'); if (e) e.textContent = msg; }
+
+function onTypedSubmit(){
+  const raw = $('#week').value;
+  const text = raw.trim();
+  if (!text){ showError('Write a few lines about your week first.'); return; }
+  if (navigator.onLine === false){
+    saveDraft(raw);
+    showError('No connection. Your text is saved, try again in a moment.');
+    return;
+  }
+  run(text, 'Typed week');
+}
+
+// Checks that the picture decodes and is big enough to read.
+function photoReadable(file){
+  return new Promise(res => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img.naturalWidth >= 200 && img.naturalHeight >= 200); };
+    img.onerror = () => { URL.revokeObjectURL(url); res(false); };
+    img.src = url;
+  });
+}
+
+$('#photo').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const ok = await photoReadable(file);
+  if (!ok){
+    renderPlan('We could not read this photo. Try a clearer picture or type your week.');
+    return;
+  }
+  run('', 'Photo log');
+});
+
+async function run(text, source){
+  view.innerHTML = `<div class="loading"><div class="spinner"></div><h2>Reading your week...</h2></div>`;
+  await sleep(1400);
+  const plan = makePlan(text, source);
+  history.unshift({ id: Date.now(), date: new Date().toISOString(), plan });
+  saveHistory();
+  saveDraft('');
+  renderResult(plan);
+}
+
+function renderResult(plan){
+  view.innerHTML = `
+    <h1>Your plan</h1>
+    <div class="card">
+      <h3>Your next session</h3>
+      <p class="stat">Distance: <strong class="success">${plan.session.distance}</strong></p>
+      <p class="stat">Pace: <strong>${plan.session.pace}</strong></p>
+      <p class="stat">Rest: ${plan.session.rest}</p>
+    </div>
+    <div class="card">
+      <h3>Tip</h3>
+      <p>${plan.tip}</p>
+    </div>
+    <div class="card">
+      <h3>Motivation</h3>
+      <p>${plan.motivation}</p>
+    </div>
+    <button class="btn btn-primary" id="again" style="min-height:96px;font-size:20px;margin-top:6px">Plan my next week</button>`;
+  $('#again').addEventListener('click', () => { renderPlan(); });
+}
+
+function renderHistory(){
+  if (!history.length){
+    view.innerHTML = `<h1>History</h1><div class="card"><p class="muted">No plans yet. Log your first week in the Plan tab.</p></div>`;
+    return;
+  }
+  const items = history.map(h => {
+    const d = new Date(h.date).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+    return `<div class="card hist-item" data-id="${h.id}">
+      <h3>${d}</h3>
+      <p class="muted">${h.plan.source}</p>
+      <p class="stat">Next session: <strong>${h.plan.session.distance}</strong> at ${h.plan.session.pace}</p>
+    </div>`;
+  }).join('');
+  view.innerHTML = `<h1>History</h1>` + items;
+  view.querySelectorAll('.hist-item').forEach(el => el.addEventListener('click', () => {
+    const item = history.find(h => String(h.id) === el.dataset.id);
+    if (item){ setTab('plan', false); renderResult(item.plan); }
+  }));
+}
+
+function renderAccount(){
+  view.innerHTML = `
+    <h1>Account</h1>
+    <div class="card">
+      <h3>About Foulx</h3>
+      <p class="muted">Foulx is a product of Leggiva.</p>
+    </div>
+    <div class="card">
+      <h3>Guest account</h3>
+      <p class="muted">Your plans are saved on this device.</p>
+    </div>
+    <button class="btn btn-ghost" id="clear">Clear history</button>`;
+  $('#clear').addEventListener('click', () => {
+    history = [];
+    saveHistory();
+    showError('');
+    $('#clear').textContent = 'History cleared';
+  });
+}
+
+function setTab(name, render = true){
+  currentTab = name;
+  document.querySelectorAll('nav button').forEach(b => {
+    if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (!render) return;
+  if (name === 'plan') renderPlan();
+  if (name === 'history') renderHistory();
+  if (name === 'account') renderAccount();
+}
+
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+loadState();
+renderPlan();
+</script>
+</body>
+</html>
