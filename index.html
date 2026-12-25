@@ -68,7 +68,27 @@ nav button[aria-current="page"]{color:var(--blue)}
 .phase{text-align:center;font-weight:700;color:#FDBA74;min-height:24px}
 .bar{height:8px;border-radius:4px;background:#2C2C2C;overflow:hidden;margin:12px 0}
 .bar b{display:block;height:100%;width:0;background:linear-gradient(90deg,#DC2626,#F97316,#FBBF24)}
-.shot{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:16px;margin-bottom:12px}
+.shot{width:100%;aspect-ratio:3/2;border-radius:16px;overflow:hidden;margin-bottom:12px}
+.shot img,.shot .fig{display:block;width:100%;height:100%;object-fit:cover}
+.map h3{font-size:18px;text-align:center;margin-bottom:12px}
+.map .flip{max-width:220px;margin:0 auto 8px}
+.body{display:block;height:min(440px,62vh);max-width:100%;margin:0 auto 10px;touch-action:manipulation}
+.turn .body{animation:turn .35s ease-out}
+@keyframes turn{from{transform:scaleX(.1);opacity:.4}to{transform:none;opacity:1}}
+.skin{fill:#262220;stroke:#57504B;stroke-width:1}
+.mus{fill:url(#mus);cursor:pointer;-webkit-tap-highlight-color:transparent;stroke:transparent;stroke-width:7;pointer-events:all;paint-order:stroke}
+@media (hover:hover){.mus:not(.on):hover{fill:#8A817B}}
+.mus.on{fill:url(#fire);filter:drop-shadow(0 0 5px rgba(249,115,22,.9))}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chips button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #44403C;background:#0A0A0A;color:#E7E5E4;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#0A0A0A}
+.chips.quick{margin-top:10px}.chips.quick button{padding:8px 14px;color:#FDBA74;border-color:var(--blue)}
+.chips button:focus-visible{outline:2px solid #FDBA74;outline-offset:2px}
+#areaOut{scroll-margin-top:12px}
+.fig{display:block;width:100%;aspect-ratio:3/2;background:linear-gradient(180deg,#141110,#2A1508)}
+.fig path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.floor{stroke:#7C2D12;stroke-width:2}.prop path{stroke:#78716C;stroke-width:5}
+.man path{stroke:#B8AFA9}.man circle{fill:#D6CDC7}.man .hot{stroke:#F97316}
 .two{display:flex;gap:10px}.two .btn{flex:1}
 .langs{display:flex;gap:8px;margin-bottom:14px}
 .langs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0A0A0A;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -80,7 +100,7 @@ nav button[aria-current="page"]{color:var(--blue)}
 .mic[data-state="thinking"]{opacity:.6}
 .mic[data-state="speaking"]{animation:pulse 2.2s ease-out infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(249,115,22,.6)}100%{box-shadow:0 0 0 26px rgba(249,115,22,0)}}
-@media (prefers-reduced-motion:reduce){.mic{animation:none!important;outline:3px solid #FDBA74}.mic[data-state="idle"]{outline:0}}
+@media (prefers-reduced-motion:reduce){.turn .body{animation:none}.mic{animation:none!important;outline:3px solid #FDBA74}.mic[data-state="idle"]{outline:0}}
 .vstatus{text-align:center;font-weight:600;min-height:24px}
 .chat{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .chat p{margin:0;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -224,6 +244,10 @@ function withContext(q){
   const msg = '[Earlier in this chat]\n' + past + '\n[New message, answer only this, in its language]\n' + q;
   return msg.length <= 1000 ? msg : q;
 }
+function withInfo(q){
+  const info = areaContext(), full = info + withContext(q);
+  return full.length <= 1000 ? full : (info + q).slice(0, 1000);
+}
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
 
 // Random id for the daily question limit. It holds no personal data.
@@ -242,7 +266,7 @@ async function coachReply(q){
     res = await fetch(COACH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: withContext(q), device: deviceId(), lang: vlang.slice(0, 2) })
+      body: JSON.stringify({ message: withInfo(q), device: deviceId(), lang: vlang.slice(0, 2) })
     });
   } catch (e){ throw new Error('No connection. Try again in a moment.'); }
   if (!res.ok) throw new Error('The coach is not available right now (' + res.status + ').');
@@ -309,8 +333,8 @@ function addBubble(who, text){
 }
 function setupVoice(){
   $('#mic').innerHTML = MIC;
-  const paint = () => document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === vlang)));
-  document.querySelectorAll('.langs button').forEach(b => b.addEventListener('click', () => {
+  const paint = () => document.querySelectorAll('.langs [data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === vlang)));
+  document.querySelectorAll('.langs [data-lang]').forEach(b => b.addEventListener('click', () => {
     stopVoice();
     vlang = b.dataset.lang;
     try { localStorage.setItem(LANG_KEY, vlang); } catch(e){}
@@ -537,7 +561,37 @@ const MOVES = [
     n:{ tr:'Burpee', de:'Burpee', en:'Burpee' },
     h:{ tr:['Çömel, ellerini yere koy.','Ayaklarını geriye at, plank ol.','Ayaklarını geri çek.','Yukarı zıpla, yumuşak in.','Zorlanırsan zıplamadan adımla yap.'],
         de:['In die Hocke, Hände auf den Boden.','Füße nach hinten in den Stütz.','Füße wieder heranholen.','Hochspringen, weich landen.','Zu schwer? Ohne Sprung, mit Schritten.'],
-        en:['Squat and put your hands on the floor.','Jump your feet back to a plank.','Bring your feet back in.','Jump up and land softly.','Too hard? Step instead of jumping.'] } }
+        en:['Squat and put your hands on the floor.','Jump your feet back to a plank.','Bring your feet back in.','Jump up and land softly.','Too hard? Step instead of jumping.'] } },
+  { id:'bridge', work:40,
+    n:{ tr:'Köprü', de:'Brücke', en:'Glute bridge' },
+    h:{ tr:['Sırtüstü yat, dizlerini bük.','Ayak tabanların yerde, kalça genişliğinde.','Kalçanı sıkarak yukarı kaldır.','Omuzdan dize düz çizgi olunca dur, yavaşça in.'],
+        de:['Auf den Rücken legen, Knie beugen.','Füße hüftbreit flach auf den Boden.','Gesäß anspannen und die Hüfte heben.','Bei gerader Linie von Schulter bis Knie kurz halten, langsam senken.'],
+        en:['Lie on your back with knees bent.','Feet flat on the floor, hip-width apart.','Squeeze your glutes and lift your hips.','Pause when shoulders to knees are in line, lower slowly.'] } },
+  { id:'superman', work:30,
+    n:{ tr:'Süpermen', de:'Superman', en:'Superman' },
+    h:{ tr:['Yüzüstü yat, kollarını öne uzat.','Kollarını, göğsünü ve bacaklarını biraz kaldır.','Yere bak, boynun düz kalsın.','İki saniye tut, yavaşça in. Belin ağrırsa dur.'],
+        de:['Auf den Bauch legen, Arme nach vorn strecken.','Arme, Brust und Beine leicht anheben.','Blick zum Boden, Nacken gerade.','Zwei Sekunden halten, langsam ablegen. Bei Rückenschmerzen aufhören.'],
+        en:['Lie face down with arms stretched forward.','Lift your arms, chest and legs a little.','Look at the floor and keep your neck straight.','Hold two seconds, lower slowly. Stop if your back hurts.'] } },
+  { id:'side', work:30,
+    n:{ tr:'Yan plank', de:'Seitstütz', en:'Side plank' },
+    h:{ tr:['Yan yat, dirseğini omzunun altına koy.','Kalçanı kaldır, vücudun düz olsun.','Kalçan aşağı düşmesin.','Yarısında taraf değiştir. Zorlanırsan alt dizini yere koy.'],
+        de:['Auf die Seite legen, Ellbogen unter die Schulter.','Hüfte heben, Körper gerade halten.','Die Hüfte nicht absinken lassen.','Nach der Hälfte Seite wechseln. Zu schwer? Unteres Knie ablegen.'],
+        en:['Lie on your side, elbow under your shoulder.','Lift your hips and keep your body straight.','Do not let your hips drop.','Switch sides halfway. Too hard? Put your lower knee down.'] } },
+  { id:'dips', work:30,
+    n:{ tr:'Sandalyede dips', de:'Dips am Stuhl', en:'Chair dips' },
+    h:{ tr:['Kaymayan, sağlam bir sandalye kullan, duvara daya.','Ellerini kalçanın yanında kenara koy.','Kalçanı öne al, dirseklerini geriye bükerek in.','Çok derine inme, kollarınla it ve kalk. Omzun ağrırsa dur.'],
+        de:['Einen stabilen Stuhl an die Wand stellen, er darf nicht rutschen.','Hände neben der Hüfte auf die Kante.','Hüfte nach vorn, Ellbogen nach hinten beugen und senken.','Nicht zu tief gehen, mit den Armen hochdrücken. Bei Schulterschmerzen aufhören.'],
+        en:['Use a sturdy chair against a wall so it cannot slip.','Put your hands on the edge beside your hips.','Move your hips forward, bend your elbows back and lower.','Do not go too deep. Push up with your arms. Stop if your shoulder hurts.'] } },
+  { id:'pike', work:30,
+    n:{ tr:'Pike şınav', de:'Pike-Liegestütz', en:'Pike push-up' },
+    h:{ tr:['Şınav pozisyonundan kalçanı yukarı kaldır.','Vücudun ters V gibi olsun.','Dirseklerini büküp başını yavaşça yere yaklaştır.','Kollarınla it ve kalk. Zorlanırsan az in.'],
+        de:['Aus dem Liegestütz die Hüfte nach oben schieben.','Der Körper bildet ein umgedrehtes V.','Ellbogen beugen, Kopf langsam Richtung Boden.','Mit den Armen hochdrücken. Zu schwer? Weniger tief gehen.'],
+        en:['From a push-up, lift your hips high.','Your body makes an upside-down V.','Bend your elbows and bring your head slowly toward the floor.','Push back up. Too hard? Go less deep.'] } },
+  { id:'calf', work:40,
+    n:{ tr:'Parmak ucunda yükselme', de:'Wadenheben', en:'Calf raise' },
+    h:{ tr:['Dik dur, dengen için duvara dokun.','Topuklarını kaldır, parmak uçlarına çık.','Yukarıda bir saniye bekle.','Topuklarını yavaşça indir.'],
+        de:['Aufrecht stehen, zur Balance die Wand berühren.','Fersen heben und auf die Zehenspitzen gehen.','Oben eine Sekunde halten.','Fersen langsam senken.'],
+        en:['Stand tall and touch a wall for balance.','Lift your heels and rise onto your toes.','Hold for one second at the top.','Lower your heels slowly.'] } }
 ];
 const MT = {
   tr:{ title:'Hareketler', all:'6 hareketi sırayla yap', sub:'Yaklaşık 5 dakika, aralarda 20 saniye mola', sec:'saniye', video:'Videoyu izle', back:'‹ Hareketler', how:'Nasıl yapılır?', start:'Sayacı başlat', pause:'Duraklat', go:'Devam et', skip:'Geç', stop:'Bitir', ready:'Hazırlan', work:'Başla', rest:'Mola, sırada:', done:'Bitti! Harika iş çıkardın.', of:'/', by:'Video:', yt:'Oynatınca YouTube’a bağlanılır. Reklam çıkabilir, video İngilizcedir.', safe:'Ağrı, baş dönmesi veya nefes darlığı olursa dur. Kalp ya da eklem sorunun varsa önce doktoruna danış.' },
@@ -545,6 +599,186 @@ const MT = {
   en:{ title:'Moves', all:'Do all 6 moves in a row', sub:'About 5 minutes, with 20 seconds of rest between', sec:'seconds', video:'Watch the video', back:'‹ Moves', how:'How to do it', start:'Start timer', pause:'Pause', go:'Continue', skip:'Skip', stop:'End', ready:'Get ready', work:'Go', rest:'Rest. Next:', done:'Done! Great work.', of:'/', by:'Video:', yt:'Playing connects to YouTube. Ads may appear and the video is in English.', safe:'Stop if you feel pain, dizziness or short of breath. With heart or joint problems, ask your doctor first.' }
 };
 const L = () => vlang.slice(0, 2);
+const BASIC = MOVES.slice(0, 6);
+
+// ---------- Body map ----------
+// Right half of each figure; the left half is the mirrored copy.
+const OUTLINE = 'M99.600 10C109 10 115 17 115 28C115 38 111 45 108 48L108 57C113 63 124 65 133 68C144 72 149 80 150 92C151 104 154 112 157 124C160 136 164 150 166 166C168 178 169 186 172 196C174 205 172 217 167 218C162 219 160 208 159 198C156 184 151 172 147 158C143 146 140 136 137 124L134 112C134 126 130 140 128 152C127 164 130 176 133 190C137 210 136 232 132 252C130 266 127 276 126 288C129 302 130 316 127 334C124 350 120 364 119 380C119 388 123 394 126 401C127 407 118 408 112 407C107 406 107 398 108 388C109 372 106 356 105 340C104 322 107 306 107 292C107 272 103 246 99.600 222';
+const FRONT = {
+  shoulders:['M127 69C139 70 147 78 148 92C149 100 148 106 145 110C140 104 135 96 131 88C128 82 125 74 127 69Z','M109 58C113 63 119 66 125 68L113 70C109 68 108 63 109 58Z'],
+  chest:['M101.500 74C108 71 118 71 124 73C126 82 130 92 134 100C130 110 120 115 111 113C105 112 101.500 108 101.500 102Z'],
+  arms:['M136 101C140 106 144 111 148 114C152 124 155 134 156 145C152 150 148 150 146 146C142 134 138 118 136 101Z','M147 152C151 154 155 153 158 150C162 162 165 176 167 192L161 194C157 180 151 168 147 152Z'],
+  abs:['M101.500 117C106 118 111 118 115 117L115 131L101.500 131Z','M101.500 134L115 134L115 149L101.500 149Z','M101.500 152L115 152L114 168L101.500 168Z','M101.500 171L114 171C113 188 107 203 101.500 212Z','M118 117C124 115 129 111 132 106C132 122 128 138 126 152C125 164 127 174 129 184C123 188 119 186 117 180Z'],
+  thighs:['M116 192C122 190 128 190 131 192C135 212 134 236 130 254C128 266 126 274 123 280C118 276 116 266 115 254C113 234 112 212 116 192Z','M113 194C108 204 104 212 102.500 219C104 240 108 262 110 280C114 278 115 272 113 258C111 236 110 214 113 194Z'],
+  calves:['M119 296C124 302 127 316 125 332C123 346 119 358 117 372C115 356 115 340 116 324Z','M110 296C113 304 114 316 113 332C112 346 112 358 111 368C109 352 106 336 107 320Z']
+};
+const BACK = {
+  shoulders:['M130 69C141 71 148 80 149 92C149 100 148 106 145 110C139 106 133 98 129 90C127 82 127 74 130 69Z','M101.500 50L107 51C108 60 116 66 127 69C120 74 113 82 109 94L101.500 118Z'],
+  arms:['M136 101C140 107 144 111 148 114C152 124 155 134 156 145C152 150 148 150 146 146C142 134 138 118 136 101Z','M147 152C151 154 155 153 158 150C162 162 165 176 167 192L161 194C157 180 151 168 147 152Z'],
+  back:['M126 74C126 84 128 92 134 100C134 116 131 132 127 146C120 142 112 134 103 124C107 112 111 98 113 90C116 82 121 77 126 74Z'],
+  lowerback:['M101.500 128C108 136 117 144 126 150C125 158 125 164 126 170C118 170 108 174 101.500 182Z'],
+  glutes:['M101.500 187C107 177 119 173 128 175C134 190 135 206 132 217C124 226 109 226 101.500 218Z'],
+  thighs:['M118 227C124 227 129 224 133 221C133 240 129 260 125 280C121 282 118 278 117 270Z','M103 225C107 228 111 229 115 228L114 272C113 280 110 282 108 278C107 260 105 242 103 225Z'],
+  calves:['M118 292C125 296 129 312 126 330C124 340 120 344 118 340C116 324 116 308 118 292Z','M115 292C116 308 116 324 114 340C111 344 107 338 106 326C106 312 109 298 115 292Z']
+};
+const AREAS = [
+  { id:'shoulders', n:{ tr:'Omuz', de:'Schultern', en:'Shoulders' }, m:['pike','push','plank'] },
+  { id:'chest', n:{ tr:'Göğüs', de:'Brust', en:'Chest' }, m:['push','dips','burpee'] },
+  { id:'arms', n:{ tr:'Kol', de:'Arme', en:'Arms' }, m:['dips','push','pike'] },
+  { id:'abs', n:{ tr:'Karın', de:'Bauch', en:'Abs' }, m:['plank','situp','side'] },
+  { id:'back', n:{ tr:'Sırt', de:'Rücken', en:'Back' }, m:['superman','plank'] },
+  { id:'lowerback', n:{ tr:'Bel', de:'Unterer Rücken', en:'Lower back' }, m:['superman','bridge','side'] },
+  { id:'glutes', n:{ tr:'Kalça', de:'Gesäß', en:'Glutes' }, m:['bridge','squat','lunge'] },
+  { id:'thighs', n:{ tr:'Bacak', de:'Beine', en:'Legs' }, m:['squat','lunge','bridge'] },
+  { id:'calves', n:{ tr:'Baldır', de:'Waden', en:'Calves' }, m:['calf','squat','burpee'] }
+];
+const BT = {
+  tr:{ ask:'Neresini çalıştırmak istiyorsun?', front:'Ön', back:'Arka', moves:n => n + ' hareketleri', run:'Bu hareketleri sırayla yap', coach:'Koça sor', sub:n => 'Koç, ' + n.toLocaleLowerCase('tr') + ' bölgesini seçtiğini biliyor.', q:['Yeni başlıyorum, nasıl yapmalıyım?','Haftada kaç gün çalışmalıyım?'], think:'Düşünüyorum...', all:'Bütün hareketler', body:'Vücut haritası' },
+  de:{ ask:'Was möchtest du trainieren?', front:'Vorne', back:'Hinten', moves:n => 'Übungen: ' + n, run:'Diese Übungen nacheinander', coach:'Frag den Coach', sub:n => 'Der Coach kennt deine Auswahl: ' + n + '.', q:['Ich fange gerade an. Wie soll ich üben?','Wie oft pro Woche soll ich trainieren?'], think:'Ich denke nach...', all:'Alle Übungen', body:'Körperkarte' },
+  en:{ ask:'What do you want to train?', front:'Front', back:'Back', moves:n => n + ' moves', run:'Do these moves in a row', coach:'Ask the coach', sub:n => 'The coach knows you picked: ' + n + '.', q:['I am just starting. How should I train?','How many days a week should I train?'], think:'Thinking...', all:'All moves', body:'Body map' }
+};
+let area = null, side = 'front';
+
+// Sent along with a question so the coach knows what is selected.
+function areaContext(){
+  const a = currentTab === 'moves' && AREAS.find(x => x.id === area);
+  if (!a) return '';
+  return '[App info: selected body area = ' + a.n.en + '. Home moves in the app for it, no equipment: ' + a.m.map(id => moveById(id).n[L()]).join(', ') + '. The user is a beginner. Prefer these moves. Do not mention this note.]\n';
+}
+const moveById = id => MOVES.find(m => m.id === id);
+
+function bodySvg(){
+  const l = L(), set = side === 'front' ? FRONT : BACK;
+  const half = Object.entries(set).map(([id, d]) => `<g class="mus" data-a="${id}">${d.map(x => `<path d="${x}"/>`).join('')}</g>`).join('');
+  const names = AREAS.filter(a => set[a.id]).map(a => a.n[l]).join(', ');
+  return `<svg class="body" viewBox="20 4 160 410" role="img" aria-label="${BT[l].body}: ${names}">
+    <defs><linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBBF24"/><stop offset=".5" stop-color="#F97316"/><stop offset="1" stop-color="#DC2626"/></linearGradient>
+    <linearGradient id="mus" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#78716C"/><stop offset="1" stop-color="#4B4541"/></linearGradient></defs>
+    <g id="half"><path class="skin" d="${OUTLINE}"/>${half}</g><g transform="matrix(-1 0 0 1 200 0)"><path class="skin" d="${OUTLINE}"/>${half}</g></svg>`;
+}
+
+function mapCard(){
+  const l = L(), t = BT[l];
+  return `<div class="card map"><h3 id="askArea">${t.ask}</h3>
+    <div class="langs flip" role="group" aria-label="${t.body}"><button type="button" data-s="front" aria-pressed="${side === 'front'}">${t.front}</button><button type="button" data-s="back" aria-pressed="${side === 'back'}">${t.back}</button></div>
+    <div id="bodyBox">${bodySvg()}</div>
+    <div class="chips" role="group" aria-labelledby="askArea">${AREAS.map(a => `<button type="button" data-a="${a.id}" aria-pressed="false">${a.n[l]}</button>`).join('')}</div></div>
+    <div id="areaOut"></div>`;
+}
+function paintArea(){
+  view.querySelectorAll('.mus').forEach(g => g.classList.toggle('on', g.dataset.a === area));
+  view.querySelectorAll('.chips [data-a]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.a === area)));
+  view.querySelectorAll('.flip button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === side)));
+}
+function turnBody(s){
+  if (s === side) return;
+  side = s;
+  const box = $('#bodyBox');
+  box.innerHTML = bodySvg();
+  box.classList.remove('turn'); void box.offsetWidth; box.classList.add('turn');
+  bindBody(); paintArea();
+}
+function bindBody(){ view.querySelectorAll('.mus').forEach(g => g.addEventListener('click', () => pickArea(g.dataset.a))); }
+function bindMap(){
+  bindBody();
+  view.querySelectorAll('.flip button').forEach(b => b.addEventListener('click', () => turnBody(b.dataset.s)));
+  view.querySelectorAll('.chips [data-a]').forEach(b => b.addEventListener('click', () => pickArea(b.dataset.a)));
+  if (area) showArea();
+}
+function pickArea(id){
+  if (id !== area) turns = [];
+  area = id;
+  const set = side === 'front' ? FRONT : BACK;
+  if (!set[id]) turnBody(side === 'front' ? 'back' : 'front');
+  showArea();
+  const smooth = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  $('#areaOut').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+}
+function showArea(){
+  stopVoice();
+  paintArea();
+  const l = L(), t = BT[l], a = AREAS.find(x => x.id === area), list = a.m.map(moveById);
+  $('#areaOut').innerHTML = `<h2 style="margin-top:4px">${t.moves(a.n[l])}</h2>
+    <div class="grid">${list.map(moveCard).join('')}</div>
+    <button type="button" class="btn btn-secondary" id="areaRun" style="margin-bottom:16px">${t.run}</button>
+    <div class="card"><h3>${t.coach}</h3><p class="muted" style="margin-bottom:12px">${t.sub(a.n[l])}</p>
+      <button type="button" class="mic" id="mic" data-state="idle"></button>
+      <p class="vstatus" id="vstatus" role="status"></p>
+      <button type="button" class="btn btn-ghost hidden" id="vstop"></button>
+      <div class="chips quick">${t.q.map(q => `<button type="button">${q}</button>`).join('')}</div>
+      <div class="chat" id="chat"></div>
+      <p class="muted" id="vnote" style="margin-top:12px;font-size:13px"></p></div>`;
+  bindCards($('#areaOut'));
+  $('#areaRun').addEventListener('click', () => startTimer(list));
+  view.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => quickAsk(b.textContent)));
+  setupVoice();
+}
+async function quickAsk(q){
+  if (vstate === 'thinking') return;
+  stopVoice(); unlockSpeech();
+  const id = session;
+  addBubble('me', q); setVoice('thinking', BT[L()].think);
+  let a;
+  try { a = await coachReply(q); }
+  catch (e){ if (id === session) setVoice('idle', VT[vlang].net); return; }
+  if (id !== session) return;
+  addBubble('coach', a); setVoice('speaking');
+  await speak(a);
+  if (id === session) setVoice('idle');
+}
+
+// ---------- Moving figure for moves without a photo ----------
+// Two poses per move: s shoulder, p hip, h hand, f ankle, c head. Elbows and knees are calculated.
+const FIG = {
+  bridge:{ hot:['hip','th'], a:{ s:[64,144], p:[111,146], h:[105.5,147], f:[146,148], c:[49,141] }, b:{ s:[64,144], p:[107,123], h:[105.5,147], f:[146,148], c:[49,141] }, el:1, kn:-1, toe:[12,2] },
+  superman:{ hot:['to','hip'], a:{ s:[84,145], p:[130,146], h:[43,147], f:[190,147], c:[69,140] }, b:{ s:[86,132], p:[130,146], h:[48,116], f:[188,130], c:[72,124] }, el:1, kn:1, toe:[10,-1] },
+  calf:{ hot:['sh'], a:{ s:[106,43], p:[104,88], h:[143,54], f:[104,148], c:[108,27] }, b:{ s:[106,31], p:[104,76], h:[143,50], f:[104,136], c:[108,15] }, el:1, kn:-1, toeAt:[118,151], prop:'<path d="M148 6V152"/>' },
+  side:{ hot:['to'], a:{ s:[80,126], p:[122,143], h:[62,148], f:[183,148], c:[69,114] }, b:{ s:[80,126], p:[124,135], h:[62,148], f:[183,148], c:[68,115] }, el:-1, kn:1, toe:[8,-6], elbow:[80,148] },
+  dips:{ hot:['ua'], a:{ s:[111,70], p:[118,115], h:[106,111], f:[166,148], c:[115,54] }, b:{ s:[112,90], p:[122,135], h:[106,111], f:[166,148], c:[117,74] }, el:1, kn:-1, toe:[9,-7], prop:'<path d="M58 113H108M64 113V152M102 113V152"/>' },
+  pike:{ hot:['ua','so'], a:{ s:[95,122], p:[130,92], h:[66,149], f:[162,144], c:[86,133] }, b:{ s:[88,133], p:[122,102], h:[66,149], f:[162,144], c:[78,142] }, el:1, kn:1, toe:[-5,7] }
+};
+const LEN = { ua:22, fa:20, th:31, sh:29 };
+function joint(a, b, l1, l2, sgn){
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01) || 1;
+  const x = (l1*l1 - l2*l2 + d*d) / (2*d), y = Math.sqrt(Math.max(0, l1*l1 - x*x)) * sgn, k = Math.hypot(dx, dy) || 1;
+  return [a[0] + (dx*x - dy*y) / k, a[1] + (dy*x + dx*y) / k];
+}
+function figure(id, name){
+  const f = FIG[id];
+  const seg = (k, w) => `<path data-k="${k}" stroke-width="${w}"${f.hot.includes(k) ? ' class="hot"' : ''}/>`;
+  return `<svg class="fig" data-f="${id}" viewBox="${id === 'calf' ? '0 0 240 160' : '30 40 180 120'}" role="img" aria-label="${name}"><path class="floor" d="M16 154H224"/>${f.prop ? `<g class="prop">${f.prop}</g>` : ''}
+    <g class="man">${seg('foot',8)}${seg('sh',11)}${seg('th',15)}${seg('to',20)}${seg('hip',19)}${seg('ua',10)}${seg('so',15)}${seg('fa',8)}<circle data-k="c" r="10"/></g></svg>`;
+}
+function pose(svg, v){
+  const f = FIG[svg.dataset.f], mix = k => [0, 1].map(i => f.a[k][i] + (f.b[k][i] - f.a[k][i]) * v);
+  const s = mix('s'), p = mix('p'), h = mix('h'), a = mix('f'), c = mix('c');
+  const e = f.elbow || joint(s, h, LEN.ua, LEN.fa, f.el), n = joint(p, a, LEN.th, LEN.sh, f.kn);
+  const toe = f.toeAt || [a[0] + f.toe[0], a[1] + f.toe[1]];
+  const set = (k, ...pts) => svg.querySelector(`[data-k="${k}"]`).setAttribute('d', 'M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'));
+  set('to', s, p); set('hip', p, [p[0] + .1, p[1]]); set('so', s, [s[0] + .1, s[1]]);
+  set('ua', s, e); set('fa', e, h); set('th', p, n); set('sh', n, a); set('foot', a, toe);
+  const cc = svg.querySelector('circle'); cc.setAttribute('cx', c[0]); cc.setAttribute('cy', c[1]);
+}
+let figLoop = 0;
+function runFigures(){
+  cancelAnimationFrame(figLoop);
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const step = now => {
+    const all = document.querySelectorAll('.fig');
+    if (!all.length){ figLoop = 0; return; }
+    const v = still ? 1 : (1 - Math.cos(now / 3200 * 2 * Math.PI)) / 2;
+    all.forEach(s => pose(s, v));
+    if (!still) figLoop = requestAnimationFrame(step);
+  };
+  step(performance.now());
+}
+const media = (m, alt = '') => PICS[m.id] ? `<img src="${PICS[m.id]}" alt="${alt}">` : figure(m.id, m.n[L()]);
+const moveCard = m => `<button type="button" class="mv" data-id="${m.id}">${media(m)}<span>${m.n[L()]}</span><small>${m.work} ${MT[L()].sec}</small></button>`;
+function bindCards(root){
+  root.querySelectorAll('.mv').forEach(b => b.addEventListener('click', () => { renderMove(moveById(b.dataset.id)); window.scrollTo(0, 0); }));
+  runFigures();
+}
+
 
 function langRow(redraw){
   const row = document.createElement('div');
@@ -560,26 +794,31 @@ function langRow(redraw){
 
 function renderMoves(){
   const l = L(), t = MT[l];
+  stopVoice();
   view.innerHTML = `<h1>${t.title}</h1>
+    ${mapCard()}
+    <h2 style="margin-top:8px">${BT[l].all}</h2>
     <button class="btn btn-primary" id="circuit" style="flex-direction:column;gap:4px;margin-bottom:16px;color:#0A0A0A">${t.all}<span style="font-size:14px;font-weight:600">${t.sub}</span></button>
-    <div class="grid">${MOVES.map(m => `<button type="button" class="mv" data-id="${m.id}"><img src="${PICS[m.id]}" alt=""><span>${m.n[l]}</span><small>${m.work} ${t.sec}</small></button>`).join('')}</div>
+    <div class="grid">${MOVES.map(moveCard).join('')}</div>
     <p class="muted" style="margin-top:16px;color:#D6D3D1">${t.safe}</p>`;
   view.querySelector('h1').after(langRow(renderMoves));
-  $('#circuit').addEventListener('click', () => startTimer(MOVES));
-  view.querySelectorAll('.mv').forEach(b => b.addEventListener('click', () => { renderMove(MOVES.find(m => m.id === b.dataset.id)); window.scrollTo(0, 0); }));
+  $('#circuit').addEventListener('click', () => startTimer(BASIC));
+  bindMap();
+  bindCards(view.querySelector('#circuit').nextElementSibling);
 }
 
 function renderMove(m){
   const l = L(), t = MT[l];
   view.innerHTML = `<button type="button" class="back">${t.back}</button><h1>${m.n[l]}</h1>
-    <div class="vid"><img src="${PICS[m.id]}" alt=""><button type="button"><i></i>${t.video}</button></div>
-    <p class="muted" style="margin-bottom:14px;color:#D6D3D1;font-size:13px">${t.by} ${m.by}. ${t.yt}</p>
+    ${m.yt ? `<div class="vid"><img src="${PICS[m.id]}" alt=""><button type="button"><i></i>${t.video}</button></div>
+    <p class="muted" style="margin-bottom:14px;color:#D6D3D1;font-size:13px">${t.by} ${m.by}. ${t.yt}</p>` : `<div class="shot">${media(m)}</div>`}
     <button class="btn btn-primary" id="one" style="color:#0A0A0A;margin-bottom:14px">${t.start} · ${m.work} ${t.sec}</button>
     <div class="card"><h3>${t.how}</h3><ol class="how">${m.h[l].map(x => `<li>${x}</li>`).join('')}</ol></div>
     <p class="muted">${t.safe}</p>`;
-  $('.back').addEventListener('click', renderMoves);
+  stopVoice(); runFigures();
+  $('.back').addEventListener('click', () => { renderMoves(); const o = $('#areaOut'); if (area && o) o.scrollIntoView(); else window.scrollTo(0, 0); });
   // YouTube is contacted only after this tap.
-  $('.vid button').addEventListener('click', () => {
+  if (m.yt) $('.vid button').addEventListener('click', () => {
     $('.vid').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${m.yt}?autoplay=1&rel=0&playsinline=1" title="${m.n[l]}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   });
   $('#one').addEventListener('click', () => startTimer([m]));
@@ -598,19 +837,20 @@ function beep(f, d = 0.15){
 }
 function startTimer(list){
   stopTimer();
+  stopVoice();
   const l = L(), t = MT[l], back = list.length > 1 ? renderMoves : () => renderMove(list[0]);
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch(e){ audio = null; }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (tick) wake = w; else w.release(); }).catch(() => {});
   const steps = [];
   list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 5 }); steps.push({ m, i, s: m.work }); });
-  view.innerHTML = `<h1 id="tn"></h1><img class="shot" id="tp" alt=""><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
+  view.innerHTML = `<h1 id="tn"></h1><div class="shot" id="tp"></div><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
     <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button></div><button class="btn btn-ghost" id="tstop">${t.stop}</button>`;
   window.scrollTo(0, 0);
   let k = 0, end = 0, left = 0, paused = false, last = -1;
   function show(){
     const p = steps[k];
     $('#tn').textContent = p.m.n[l] + (list.length > 1 ? '  ' + (p.i + 1) + t.of + list.length : '');
-    $('#tp').src = PICS[p.m.id];
+    $('#tp').innerHTML = media(p.m); runFigures();
     $('#tf').textContent = p.rest ? (p.i ? t.rest + ' ' + p.m.n[l] : t.ready) : t.work;
     end = Date.now() + p.s * 1000; last = -1; draw();
   }
@@ -681,6 +921,7 @@ function renderAccount(){
 }
 
 function setTab(name, render = true){
+  if (name !== 'moves' && area){ area = null; turns = []; }
   stopVoice();
   stopTimer();
   if (render) window.scrollTo(0, 0);
