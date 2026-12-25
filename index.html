@@ -226,20 +226,30 @@ function withContext(q){
 }
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
 
+// Random id for the daily question limit. It holds no personal data.
+function deviceId(){
+  const make = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
+  try {
+    let id = localStorage.getItem('foulx.device.v1');
+    if (!id){ id = make(); localStorage.setItem('foulx.device.v1', id); }
+    return id;
+  } catch (e){ return ''; }
+}
+
 async function coachReply(q){
   let res;
   try {
     res = await fetch(COACH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: withContext(q) })
+      body: JSON.stringify({ message: withContext(q), device: deviceId(), lang: vlang.slice(0, 2) })
     });
   } catch (e){ throw new Error('No connection. Try again in a moment.'); }
   if (!res.ok) throw new Error('The coach is not available right now (' + res.status + ').');
   const data = await res.json().catch(() => ({}));
   if (!data.reply) throw new Error('No answer. Try again.');
   const a = plain(data.reply);
-  turns.push({ q, a });
+  if (!data.limited) turns.push({ q, a });
   return a;
 }
 
