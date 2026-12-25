@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Laufglut</title>
+<script>if (location.protocol === 'http:' && /(^|\.)laufglut\.de$/.test(location.hostname)) location.replace('https://laufglut.de/' + location.search);</script>
 <meta name="description" content="Laufglut is a mobile-first running coach web app. Snap or type a training week and get a next session plan with distance, pace and rest, a tip, a motivation message, and a history of past plans.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/index.css">
 <style>
@@ -93,6 +94,9 @@ nav button[aria-current="page"]{color:var(--blue)}
 .fig .skin{fill:#2B2623;stroke:#6B635D;stroke-width:.7}.fig .neck{stroke:#3A3430;stroke-width:8;stroke-linecap:round;fill:none}
 .fig .mus{fill:url(#musl);stroke:none;pointer-events:none;cursor:inherit}.fig .mus.on{fill:url(#fire);filter:drop-shadow(0 0 2.5px rgba(249,115,22,.95))}
 .fig .far{opacity:1}.fig .far .mus{fill:#403A36}.fig .far .mus.on{fill:#B4470F;filter:none}
+.tools{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.fig .solid{fill:#E7E5E4;stroke:#0A0A0A;stroke-width:.8}.fig .line{fill:none;stroke:#FDE68A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fig .ball{fill:#3F3A5A;stroke:#A5A0D6;stroke-width:1.5}
+.warn{color:#FDE68A;font-size:14px;line-height:1.45;margin-bottom:12px}
+.eqh{margin:18px 0 10px;color:#FDBA74}
 .two{display:flex;gap:10px}.two .btn{flex:1}
 .langs{display:flex;gap:8px;margin-bottom:14px}
 .langs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0A0A0A;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -672,9 +676,11 @@ let area = null, side = 'front';
 
 // Sent along with a question so the coach knows what is selected.
 function areaContext(){
-  const a = currentTab === 'plan' && AREAS.find(x => x.id === area);
-  if (!a) return '';
-  return '[App info: selected body area = ' + a.n.en + '. Home moves in the app for it, no equipment: ' + a.m.map(id => moveById(id).n[L()]).join(', ') + '. The user is a beginner. Prefer these moves. Do not mention this note.]\n';
+  if (currentTab !== 'plan') return '';
+  const a = AREAS.find(x => x.id === area), t = curTool();
+  if (!a && !t) return '';
+  const { list, miss } = pickMoves();
+  return '[App info: ' + (a ? 'selected body area = ' + a.n.en + '. ' : '') + 'Equipment = ' + (t && !miss ? t.en : 'none') + '. Moves in the app for this: ' + list.map(m => m.n[L()]).join(', ') + '. The user is a beginner. Prefer these moves. Do not mention this note.]\n';
 }
 const moveById = id => MOVES.find(m => m.id === id);
 
@@ -691,7 +697,7 @@ function mapCard(){
   return `<div class="card map"><h3 id="askArea">${t.ask}</h3>
     <div class="langs flip" role="group" aria-label="${t.body}"><button type="button" data-s="front" aria-pressed="${side === 'front'}">${t.front}</button><button type="button" data-s="back" aria-pressed="${side === 'back'}">${t.back}</button></div>
     <div id="bodyBox">${bodySvg()}</div>
-    <div class="chips" role="group" aria-labelledby="askArea">${AREAS.map(a => `<button type="button" data-a="${a.id}" aria-pressed="false">${a.n[l]}</button>`).join('')}</div></div>
+    <div class="chips" role="group" aria-labelledby="askArea">${AREAS.map(a => `<button type="button" data-a="${a.id}" aria-pressed="false">${a.n[l]}</button>`).join('')}</div>${toolRow()}</div>
     <div id="areaOut"></div>`;
 }
 function paintArea(){
@@ -712,25 +718,29 @@ function bindMap(){
   bindBody();
   view.querySelectorAll('.flip button').forEach(b => b.addEventListener('click', () => turnBody(b.dataset.s)));
   view.querySelectorAll('.chips [data-a]').forEach(b => b.addEventListener('click', () => pickArea(b.dataset.a)));
+  bindTools(() => { turns = []; stopVoice(); $('#chat').innerHTML = ''; $('#coachOut').textContent = ''; showArea(); scrollOut(); });
   showArea();
 }
+function scrollOut(){ if (area || tool) $('#areaOut').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
 function pickArea(id){
   const off = id === area;
   area = off ? null : id;
   turns = []; stopVoice(); $('#chat').innerHTML = ''; $('#coachOut').textContent = '';
   if (!off && !(side === 'front' ? FRONT : BACK)[id]) turnBody(side === 'front' ? 'back' : 'front');
   showArea();
-  if (!off) $('#areaOut').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  if (!off) scrollOut();
 }
 function showArea(){
   paintArea();
   const l = L(), t = BT[l], a = AREAS.find(x => x.id === area);
   $('#coachSub').textContent = a ? t.sub(a.n[l]) : HT[l].none;
-  if (!a){ $('#areaOut').innerHTML = ''; return; }
-  const list = a.m.map(moveById);
-  $('#areaOut').innerHTML = `<h2 style="margin-top:4px">${t.moves(a.n[l])}</h2>
+  const eq = curTool();
+  if (!a && !eq){ $('#areaOut').innerHTML = ''; return; }
+  const { list, miss } = pickMoves(), head = [a && a.n[l], eq && !miss && eq.n[l]].filter(Boolean).join(' · ');
+  $('#areaOut').innerHTML = `<h2 style="margin-top:4px">${miss || !a || eq ? head : t.moves(a.n[l])}</h2>
+    ${eq ? `<p class="warn">${miss ? TT[l].no(eq.n[l], a.n[l]) : eq.w[l]}</p>` : ''}
     <div class="grid">${list.map(moveCard).join('')}</div>
-    <button type="button" class="btn btn-secondary" id="areaRun" style="margin-bottom:16px">${t.run}</button>`;
+    <button type="button" class="btn btn-secondary" id="areaRun" style="margin-bottom:16px">${t.run}</button>${a && !eq ? areaTools(a) : ''}`;
   bindCards($('#areaOut'));
   $('#areaRun').addEventListener('click', () => startTimer(list));
 }
@@ -738,7 +748,7 @@ function showArea(){
 function goBack(){
   if (currentTab !== 'plan'){ renderMoves(); window.scrollTo(0, 0); return; }
   renderPlan();
-  if (area) $('#areaOut').scrollIntoView(); else window.scrollTo(0, 0);
+  if (area || tool) $('#areaOut').scrollIntoView(); else window.scrollTo(0, 0);
 }
 async function quickAsk(q){
   if (vstate === 'thinking') return;
@@ -798,11 +808,11 @@ function figure(id, name){
   const f = FIG[id];
   const part = (key, kind, far) => `<g data-k="${key}"${far ? ' class="far"' : ''}><path class="skin" d="${PART[kind][0]}"/>${Object.entries(PART[kind][1]).map(([m, d]) => `<path class="mus${f.hot.includes(m) ? ' on' : ''}" d="${d}"/>`).join('')}</g>`;
   const box = f.box || '26 40 174 116';
-  return `<svg class="fig" data-f="${id}" viewBox="${box}" role="img" aria-label="${name}"><path class="floor" d="M-10 153H250"/>${f.prop ? `<g class="prop">${f.prop}</g>` : ''}
+  return `<svg class="fig" data-f="${id}" viewBox="${box}" role="img" aria-label="${name}"><path class="floor" d="M-10 153H250"/>${f.prop ? `<g class="prop">${f.prop}</g>` : ''}<path class="ball" data-k="ball"/>
     <g class="man">${f.front ? '' : part('ua2','ua',1) + part('fa2','fa',1)}${part('foot2','foot',1)}${part('sh2','sh',1)}${part('th2','th',1)}
     ${f.front ? part('ua','ua') + part('fa','fa') : ''}<path data-k="neck" class="neck" d="M0 0H12"/>${part('torso', f.front ? 'front' : 'torso')}
     <g data-k="head"><path class="skin" d="${f.front ? 'M-9 0C-9 -6 -3 -8 3 -8C9 -8 12 -4 12 0C12 4 9 8 3 8C-3 8 -9 6 -9 0Z' : 'M-9 -2C-8 -8 0 -10 6 -8.500C12 -7 13 -1 11 4C9 7 6 7.500 3 7.500L1 9.500L-1 7.500L-8 6.500C-10 4 -10 1 -9 -2Z'}"/></g>
-    ${part('foot','foot')}${part('sh','sh')}${part('th','th')}${f.front ? part('ua2','ua') + part('fa2','fa') : part('ua','ua') + part('fa','fa')}${f.hot.includes('pec') ? `<g data-k="glow" opacity=".75"><path class="mus on" d="${PART.torso[1].pec}"/></g>` : ''}</g></svg>`;
+    ${part('foot','foot')}${part('sh','sh')}${part('th','th')}${f.front ? part('ua2','ua') + part('fa2','fa') : part('ua','ua') + part('fa','fa')}${f.hot.includes('pec') ? `<g data-k="glow" opacity=".75"><path class="mus on" d="${PART.torso[1].pec}"/></g>` : ''}</g><path class="line" data-k="line"/><path class="solid" data-k="solid"/></svg>`;
 }
 function pose(svg, t){
   const f = FIG[svg.dataset.f], n = f.k.length, x = ((t % n) + n) % n, i = Math.floor(x), v = (1 - Math.cos((x - i) * Math.PI)) / 2;
@@ -815,7 +825,7 @@ function pose(svg, t){
   put('torso', p, ta); put('glow', p, ta);
   const hd = mix(A.hd, B.hd), nk = at(45, 0), hc = [nk[0] + Math.cos(rad(hd)) * 15, nk[1] + Math.sin(rad(hd)) * 15];
   put('neck', nk, hd); put('head', hc, hd);
-  const special = { chest: at(27, 13), hip: at(3, 7) };
+  const special = { chest: at(27, 13), hip: at(3, 7), hold: at(31, 15) };
   const h = typeof A.h === 'string' ? special[A.h] : mix(A.h, B.h), a = mix(A.f, B.f), fa = mix(A.fa, B.fa);
   if (f.front){
     limb('ua', 'fa', at(37, 9), h, BONE.ua, BONE.fa, 1, f.elbow);
@@ -826,9 +836,10 @@ function pose(svg, t){
     const o = q => [q[0] + 3.5, q[1] - 1];
     limb('ua2', 'fa2', o(sh), o(h), BONE.ua, BONE.fa, 1, f.elbow && o(f.elbow));
   }
-  limb('th', 'sh', p, a, BONE.th, BONE.sh, -1); put('foot', a, fa);
+  const knee = limb('th', 'sh', p, a, BONE.th, BONE.sh, -1); put('foot', a, fa);
   const a2 = A.f2 ? mix(A.f2, B.f2) : [a[0] + 4, a[1] - 1];
   limb('th2', 'sh2', [p[0] + 1, p[1]], a2, BONE.th, BONE.sh, -1); put('foot2', a2, A.f2 ? mix(A.fb, B.fb) : fa);
+  if (f.g) for (const [k, d] of Object.entries(f.g({ p, at, h, a, a2, fa, knee, x: x / n }))) svg.querySelector(`[data-k="${k}"]`).setAttribute('d', d);
 }
 let figLoop = 0;
 function runFigures(){
@@ -888,6 +899,256 @@ const MOVE_MORE = {
   calf:['Подъём на носки',['Стой прямо, придерживайся за стену.','Подними пятки и встань на носки.','Задержись вверху на секунду.','Медленно опусти пятки.'],'Montées sur pointes',['Tiens-toi droit, touche le mur pour l’équilibre.','Lève les talons et monte sur la pointe des pieds.','Tiens une seconde en haut.','Redescends lentement les talons.']]
 };
 MOVES.forEach(m => { [m.n.ru, m.h.ru, m.n.fr, m.h.fr] = MOVE_MORE[m.id]; });
+// ---------- Equipment ----------
+// One tuple per move: id, seconds, tool, body areas, names and steps in the order tr, de, en, ru, fr.
+const LG = ['tr','de','en','ru','fr'];
+const inLang = a => Object.fromEntries(LG.map((l, i) => [l, a[i]]));
+[
+  ['bandrow',40,'band',['back','arms'],['Bantla kürek çekme','Rudern mit Band','Band row','Тяга ленты к поясу','Tirage avec élastique'],[
+    ['Yere otur, bacaklarını uzat.','Bandı ayak tabanlarına sar, sıkıca tut.','Sırtın dik, dirseklerini geriye çek.','Yavaşça öne bırak.'],
+    ['Auf den Boden setzen, Beine ausstrecken.','Das Band um die Fußsohlen legen und gut festhalten.','Rücken gerade, Ellbogen nach hinten ziehen.','Langsam nach vorn lösen.'],
+    ['Sit on the floor with legs stretched out.','Loop the band around your feet and hold it firmly.','Back straight, pull your elbows back.','Release forward slowly.'],
+    ['Сядь на пол, вытяни ноги.','Обведи ленту вокруг стоп и крепко держи.','Спина прямая, тяни локти назад.','Медленно верни руки вперёд.'],
+    ['Assieds-toi au sol, jambes tendues.','Passe l’élastique autour des pieds et tiens-le bien.','Dos droit, tire les coudes vers l’arrière.','Reviens lentement vers l’avant.']]],
+  ['bandcurl',40,'band',['arms'],['Bantla kol bükme','Bizeps-Curl mit Band','Band curl','Сгибание рук с лентой','Curl avec élastique'],[
+    ['Bandın ortasına iki ayağınla bas.','Uçlarını tut, avuçların öne baksın.','Dirseklerin yanında dursun, ellerini yukarı çek.','Yavaşça indir, sallanma.'],
+    ['Mit beiden Füßen auf die Mitte des Bandes stellen.','Die Enden greifen, Handflächen nach vorn.','Ellbogen am Körper lassen, Hände hochziehen.','Langsam senken, nicht schwingen.'],
+    ['Stand on the middle of the band with both feet.','Hold the ends with palms facing forward.','Keep elbows at your sides and pull your hands up.','Lower slowly and do not swing.'],
+    ['Встань двумя ногами на середину ленты.','Возьми концы, ладони вперёд.','Локти прижаты, подними кисти вверх.','Медленно опусти, не раскачивайся.'],
+    ['Pose les deux pieds au milieu de l’élastique.','Tiens les bouts, paumes vers l’avant.','Coudes près du corps, monte les mains.','Redescends lentement, sans te balancer.']]],
+  ['bandpress',30,'band',['shoulders','arms'],['Bantla omuz itme','Schulterdrücken mit Band','Band shoulder press','Жим ленты вверх','Développé épaules avec élastique'],[
+    ['Bandın ortasına iki ayağınla bas.','Ellerini omuz hizasına getir.','Karnını sık, ellerini yukarı it.','Yavaşça indir. Omzun ağrırsa dur.'],
+    ['Mit beiden Füßen auf die Mitte des Bandes stellen.','Hände auf Schulterhöhe bringen.','Bauch anspannen, Hände nach oben drücken.','Langsam senken. Bei Schulterschmerzen aufhören.'],
+    ['Stand on the middle of the band with both feet.','Bring your hands to shoulder height.','Tighten your abs and press your hands up.','Lower slowly. Stop if your shoulder hurts.'],
+    ['Встань двумя ногами на середину ленты.','Подними кисти к плечам.','Напряги пресс и выжми руки вверх.','Медленно опусти. При боли в плече остановись.'],
+    ['Pose les deux pieds au milieu de l’élastique.','Amène les mains à hauteur des épaules.','Serre les abdos et pousse les mains vers le haut.','Redescends lentement. Arrête si l’épaule fait mal.']]],
+  ['bandchest',30,'band',['chest','arms'],['Bantla göğüs itme','Brustdrücken mit Band','Band chest press','Жим ленты от груди','Développé poitrine avec élastique'],[
+    ['Bandı sırtından, kürek kemiklerinin üstünden geçir.','Uçlarını göğüs hizasında tut.','Ellerini öne doğru it.','Yavaşça geri gel, omuzlarını kaldırma.'],
+    ['Das Band über die Schulterblätter um den Rücken legen.','Die Enden auf Brusthöhe halten.','Hände nach vorn drücken.','Langsam zurück, Schultern unten lassen.'],
+    ['Put the band around your back, over your shoulder blades.','Hold the ends at chest height.','Press your hands forward.','Come back slowly and keep your shoulders down.'],
+    ['Проведи ленту за спиной по лопаткам.','Держи концы на уровне груди.','Выжми руки вперёд.','Медленно вернись, не поднимай плечи.'],
+    ['Passe l’élastique dans le dos, sur les omoplates.','Tiens les bouts à hauteur de poitrine.','Pousse les mains vers l’avant.','Reviens lentement, épaules basses.']]],
+  ['bandlift',40,'band',['glutes','lowerback','thighs'],['Bantla kalça kaldırma','Kreuzheben mit Band','Band deadlift','Становая тяга с лентой','Soulevé de terre avec élastique'],[
+    ['Bandın ortasına bas, uçlarını tut.','Dizlerini az bük, kalçanı geriye it.','Sırtın düz kalsın, belini yuvarlama.','Kalçanı sıkarak dik dur. Belin ağrırsa dur.'],
+    ['Auf die Mitte des Bandes stellen, Enden greifen.','Knie leicht beugen, Hüfte nach hinten schieben.','Rücken gerade halten, nicht rund machen.','Gesäß anspannen und aufrichten. Bei Rückenschmerzen aufhören.'],
+    ['Stand on the middle of the band and hold the ends.','Bend your knees a little and push your hips back.','Keep your back flat, do not round it.','Squeeze your glutes and stand up. Stop if your back hurts.'],
+    ['Встань на середину ленты, возьми концы.','Слегка согни колени, отведи таз назад.','Спина ровная, не округляй её.','Напряги ягодицы и выпрямись. При боли в спине остановись.'],
+    ['Pose les pieds au milieu de l’élastique, tiens les bouts.','Plie un peu les genoux, recule les hanches.','Garde le dos plat, ne l’arrondis pas.','Serre les fessiers et redresse-toi. Arrête si le dos fait mal.']]],
+  ['bandcalf',40,'band',['calves'],['Bantla ayak itme','Fußdrücken mit Band','Band foot press','Нажим стопой с лентой','Poussée du pied avec élastique'],[
+    ['Yere otur, bacaklarını uzat.','Bandı ayaklarının ön kısmına geçir.','Parmak uçlarını ileri it.','Yavaşça geri çek.'],
+    ['Auf den Boden setzen, Beine ausstrecken.','Das Band um die Fußballen legen.','Fußspitzen nach vorn drücken.','Langsam zurückziehen.'],
+    ['Sit on the floor with legs stretched out.','Put the band around the balls of your feet.','Push your toes forward.','Come back slowly.'],
+    ['Сядь на пол, вытяни ноги.','Надень ленту на переднюю часть стоп.','Тяни носки вперёд.','Медленно верни назад.'],
+    ['Assieds-toi au sol, jambes tendues.','Passe l’élastique sous l’avant des pieds.','Pousse les pointes vers l’avant.','Reviens lentement.']]],
+  ['bandsit',30,'band',['abs'],['Bantla geriye yaslanma','Zurücklehnen mit Band','Band lean back','Отклон назад с лентой','Inclinaison arrière avec élastique'],[
+    ['Yere otur, bandı ayaklarına sar, uçlarını tut.','Karnını sık, sırtın düz kalsın.','Yavaşça biraz geriye yaslan.','Karnınla geri gel. Belin ağrırsa dur.'],
+    ['Auf den Boden setzen, Band um die Füße legen, Enden halten.','Bauch anspannen, Rücken gerade.','Langsam ein Stück zurücklehnen.','Mit dem Bauch wieder hochkommen. Bei Rückenschmerzen aufhören.'],
+    ['Sit on the floor, band around your feet, hold the ends.','Tighten your abs and keep your back straight.','Lean back a little, slowly.','Come back up with your abs. Stop if your back hurts.'],
+    ['Сядь на пол, лента вокруг стоп, держи концы.','Напряги пресс, спина прямая.','Медленно немного отклонись назад.','Вернись силой пресса. При боли в спине остановись.'],
+    ['Assieds-toi au sol, élastique autour des pieds, tiens les bouts.','Serre les abdos, dos droit.','Penche-toi lentement un peu en arrière.','Reviens avec les abdos. Arrête si le dos fait mal.']]],
+
+  ['loopsquat',40,'loop',['thighs','glutes'],['Diz bandıyla squat','Kniebeuge mit Miniband','Mini band squat','Приседания с мини-лентой','Squat avec mini-bande'],[
+    ['Bandı dizlerinin hemen üstüne geçir.','Ayaklarını omuz genişliğinde aç.','Kalçanı geriye itip in.','Dizlerini dışa it, içe düşmesin.'],
+    ['Das Band knapp über die Knie ziehen.','Füße schulterbreit aufstellen.','Hüfte nach hinten schieben und senken.','Knie nach außen drücken, nicht einknicken lassen.'],
+    ['Put the band just above your knees.','Stand with feet shoulder-width apart.','Push your hips back and lower.','Press your knees out, do not let them fall in.'],
+    ['Надень ленту чуть выше колен.','Поставь ноги на ширине плеч.','Отведи таз назад и присядь.','Разводи колени, не давай им сходиться.'],
+    ['Place la bande juste au-dessus des genoux.','Pieds écartés à la largeur des épaules.','Recule les hanches et descends.','Pousse les genoux vers l’extérieur.']]],
+  ['loopbridge',40,'loop',['glutes','thighs','lowerback'],['Diz bandıyla köprü','Brücke mit Miniband','Mini band bridge','Мостик с мини-лентой','Pont avec mini-bande'],[
+    ['Sırtüstü yat, bandı dizlerinin üstüne geçir.','Dizlerini bük, tabanların yerde.','Dizlerini dışa itip kalçanı kaldır.','Yukarıda bir saniye bekle, yavaşça in.'],
+    ['Auf den Rücken legen, Band über die Knie ziehen.','Knie beugen, Füße flach auf den Boden.','Knie nach außen drücken und Hüfte heben.','Oben eine Sekunde halten, langsam senken.'],
+    ['Lie on your back with the band above your knees.','Bend your knees, feet flat on the floor.','Press your knees out and lift your hips.','Hold one second at the top, lower slowly.'],
+    ['Ляг на спину, лента выше колен.','Согни колени, стопы на полу.','Разводи колени и подними таз.','Задержись на секунду и медленно опустись.'],
+    ['Allonge-toi sur le dos, bande au-dessus des genoux.','Plie les genoux, pieds à plat.','Pousse les genoux vers l’extérieur et lève le bassin.','Tiens une seconde, redescends lentement.']]],
+  ['loopkick',40,'loop',['glutes','thighs'],['Bantla geriye bacak açma','Beinheben nach hinten mit Miniband','Mini band kickback','Отведение ноги назад с лентой','Extension de jambe avec mini-bande'],[
+    ['Bandı ayak bileklerine geçir, duvara tutun.','Bir bacağını düz geriye it.','Belini çukurlaştırma, gövden dik kalsın.','Yarısında bacak değiştir.'],
+    ['Das Band um die Knöchel legen, an der Wand festhalten.','Ein Bein gestreckt nach hinten schieben.','Nicht ins Hohlkreuz gehen, Oberkörper aufrecht.','Nach der Hälfte Bein wechseln.'],
+    ['Put the band around your ankles and hold a wall.','Push one straight leg back.','Do not arch your back, stay upright.','Switch legs halfway.'],
+    ['Надень ленту на щиколотки, держись за стену.','Отведи прямую ногу назад.','Не прогибай поясницу, корпус прямо.','На середине смени ногу.'],
+    ['Place la bande aux chevilles, tiens-toi au mur.','Pousse une jambe tendue vers l’arrière.','Ne creuse pas le dos, reste droit.','Change de jambe à mi-temps.']]],
+  ['loopplank',30,'loop',['abs','glutes','shoulders'],['Bantlı plank','Unterarmstütz mit Miniband','Mini band plank','Планка с мини-лентой','Planche avec mini-bande'],[
+    ['Bandı ayak bileklerine geçir.','Dirseklerin üstünde plank ol.','Bir ayağını biraz kaldır, indir, değiştir.','Kalçan düz kalsın. Belin çökerse dur.'],
+    ['Das Band um die Knöchel legen.','In den Unterarmstütz gehen.','Einen Fuß leicht heben, senken, wechseln.','Hüfte ruhig halten. Hängt der Rücken durch, aufhören.'],
+    ['Put the band around your ankles.','Get into a plank on your elbows.','Lift one foot a little, lower it, switch.','Keep your hips level. Stop if your back sags.'],
+    ['Надень ленту на щиколотки.','Встань в планку на локтях.','Немного подними стопу, опусти, смени ногу.','Таз ровно. Если поясница провисает, остановись.'],
+    ['Place la bande aux chevilles.','Mets-toi en planche sur les coudes.','Lève un peu un pied, repose-le, change.','Garde le bassin stable. Arrête si le dos se creuse.']]],
+  ['looppush',30,'loop',['chest','arms','shoulders'],['Bantlı şınav','Liegestütz mit Miniband','Mini band push-up','Отжимания с мини-лентой','Pompes avec mini-bande'],[
+    ['Bandı bileklerinin biraz üstüne geçir.','Ellerini omuz genişliğinde koy, bandı gergin tut.','Vücudun düz, göğsünü yere yaklaştır.','Kollarınla it. Zorlanırsan dizlerini yere koy.'],
+    ['Das Band knapp über die Handgelenke ziehen.','Hände schulterbreit aufsetzen, Band auf Spannung halten.','Körper gerade, Brust Richtung Boden senken.','Hochdrücken. Zu schwer? Knie ablegen.'],
+    ['Put the band just above your wrists.','Hands shoulder-width apart, keep the band tight.','Body straight, lower your chest toward the floor.','Push back up. Too hard? Put your knees down.'],
+    ['Надень ленту чуть выше запястий.','Руки на ширине плеч, держи ленту натянутой.','Тело прямое, опусти грудь к полу.','Поднимись на руках. Тяжело? Поставь колени на пол.'],
+    ['Place la bande juste au-dessus des poignets.','Mains à largeur d’épaules, garde la bande tendue.','Corps droit, approche la poitrine du sol.','Remonte en poussant. Trop dur ? Pose les genoux.']]],
+
+  ['goblet',40,'db',['thighs','glutes'],['Dumbbell ile squat','Goblet-Kniebeuge','Goblet squat','Приседания с гантелью','Squat goblet'],[
+    ['Dumbbell’ı iki elinle göğsünde tut.','Ayaklarını omuz genişliğinde aç.','Sırtın düz, kalçanı geriye itip in.','Topuklarından iterek kalk.'],
+    ['Die Hantel mit beiden Händen vor der Brust halten.','Füße schulterbreit aufstellen.','Rücken gerade, Hüfte zurück und senken.','Über die Fersen hochdrücken.'],
+    ['Hold the dumbbell at your chest with both hands.','Stand with feet shoulder-width apart.','Back straight, push your hips back and lower.','Push through your heels to stand up.'],
+    ['Держи гантель двумя руками у груди.','Поставь ноги на ширине плеч.','Спина прямая, отведи таз назад и присядь.','Встань, отталкиваясь пятками.'],
+    ['Tiens l’haltère à deux mains contre la poitrine.','Pieds écartés à la largeur des épaules.','Dos droit, recule les hanches et descends.','Remonte en poussant sur les talons.']]],
+  ['dbrow',40,'db',['back','arms'],['Dumbbell ile kürek çekme','Rudern mit Hanteln','Dumbbell row','Тяга гантелей в наклоне','Rowing avec haltères'],[
+    ['Dizlerini az bük, sırtın düz öne eğil.','Kollarını aşağı sarkıt.','Dirseklerini geriye, kalçana doğru çek.','Yavaşça indir. Belin ağrırsa dur.'],
+    ['Knie leicht beugen, mit geradem Rücken vorbeugen.','Arme nach unten hängen lassen.','Ellbogen nach hinten zur Hüfte ziehen.','Langsam senken. Bei Rückenschmerzen aufhören.'],
+    ['Bend your knees a little and lean forward with a flat back.','Let your arms hang down.','Pull your elbows back toward your hips.','Lower slowly. Stop if your back hurts.'],
+    ['Слегка согни колени, наклонись с прямой спиной.','Руки свободно вниз.','Тяни локти назад к тазу.','Медленно опусти. При боли в спине остановись.'],
+    ['Plie un peu les genoux, penche-toi dos plat.','Laisse pendre les bras.','Tire les coudes vers les hanches.','Redescends lentement. Arrête si le dos fait mal.']]],
+  ['dbpress',30,'db',['shoulders','arms'],['Dumbbell ile omuz itme','Schulterdrücken mit Hanteln','Dumbbell shoulder press','Жим гантелей вверх','Développé épaules avec haltères'],[
+    ['Dumbbell’ları omuz hizasında tut.','Karnını sık, belini çukurlaştırma.','Yukarı doğru it.','Yavaşça omuz hizasına indir. Omzun ağrırsa dur.'],
+    ['Die Hanteln auf Schulterhöhe halten.','Bauch anspannen, kein Hohlkreuz.','Nach oben drücken.','Langsam auf Schulterhöhe senken. Bei Schulterschmerzen aufhören.'],
+    ['Hold the dumbbells at shoulder height.','Tighten your abs and do not arch your back.','Press them up.','Lower slowly to your shoulders. Stop if your shoulder hurts.'],
+    ['Держи гантели на уровне плеч.','Напряги пресс, не прогибай поясницу.','Выжми вверх.','Медленно опусти к плечам. При боли в плече остановись.'],
+    ['Tiens les haltères à hauteur des épaules.','Serre les abdos, ne creuse pas le dos.','Pousse vers le haut.','Redescends lentement aux épaules. Arrête si l’épaule fait mal.']]],
+  ['dbcurl',40,'db',['arms'],['Dumbbell ile kol bükme','Bizeps-Curl mit Hanteln','Dumbbell curl','Сгибание рук с гантелями','Curl avec haltères'],[
+    ['Dik dur, dumbbell’ları yanında tut.','Dirseklerin gövdene yakın kalsın.','Ağırlığı omzuna doğru kaldır.','Yavaşça indir, sallanma.'],
+    ['Aufrecht stehen, Hanteln seitlich halten.','Ellbogen nah am Körper lassen.','Das Gewicht zur Schulter heben.','Langsam senken, nicht schwingen.'],
+    ['Stand tall with the dumbbells at your sides.','Keep your elbows close to your body.','Lift the weight toward your shoulder.','Lower slowly and do not swing.'],
+    ['Стой прямо, гантели по бокам.','Локти держи у корпуса.','Подними вес к плечу.','Медленно опусти, не раскачивайся.'],
+    ['Tiens-toi droit, haltères le long du corps.','Garde les coudes près du corps.','Monte le poids vers l’épaule.','Redescends lentement, sans te balancer.']]],
+  ['dbfloor',30,'db',['chest','arms'],['Yerde göğüs itme','Bodendrücken mit Hanteln','Dumbbell floor press','Жим гантелей лёжа на полу','Développé au sol avec haltères'],[
+    ['Sırtüstü yat, dizlerini bük.','Dumbbell’ları göğsünün üstünde tut.','Kollarını yukarı it.','Dirseklerin yere değene kadar yavaşça in.'],
+    ['Auf den Rücken legen, Knie beugen.','Die Hanteln über der Brust halten.','Arme nach oben drücken.','Langsam senken, bis die Ellbogen den Boden berühren.'],
+    ['Lie on your back with knees bent.','Hold the dumbbells above your chest.','Press your arms up.','Lower slowly until your elbows touch the floor.'],
+    ['Ляг на спину, согни колени.','Держи гантели над грудью.','Выжми руки вверх.','Медленно опусти, пока локти не коснутся пола.'],
+    ['Allonge-toi sur le dos, genoux pliés.','Tiens les haltères au-dessus de la poitrine.','Pousse les bras vers le haut.','Descends lentement jusqu’à ce que les coudes touchent le sol.']]],
+  ['dblift',40,'db',['thighs','glutes','lowerback'],['Dumbbell ile kalça kaldırma','Kreuzheben mit Hanteln','Dumbbell deadlift','Румынская тяга с гантелями','Soulevé de terre avec haltères'],[
+    ['Dumbbell’ları bacaklarının önünde tut.','Dizlerini az bük, kalçanı geriye it.','Sırtın düz, ağırlık bacağına yakın kalsın.','Kalçanı sıkarak dik dur. Belin ağrırsa dur.'],
+    ['Die Hanteln vor den Beinen halten.','Knie leicht beugen, Hüfte nach hinten schieben.','Rücken gerade, Gewicht nah am Bein.','Gesäß anspannen und aufrichten. Bei Rückenschmerzen aufhören.'],
+    ['Hold the dumbbells in front of your legs.','Bend your knees a little and push your hips back.','Keep your back flat and the weight close to your legs.','Squeeze your glutes and stand up. Stop if your back hurts.'],
+    ['Держи гантели перед ногами.','Слегка согни колени, отведи таз назад.','Спина прямая, вес близко к ногам.','Напряги ягодицы и выпрямись. При боли в спине остановись.'],
+    ['Tiens les haltères devant les jambes.','Plie un peu les genoux, recule les hanches.','Dos plat, poids près des jambes.','Serre les fessiers et redresse-toi. Arrête si le dos fait mal.']]],
+  ['dbsitup',30,'db',['abs'],['Dumbbell ile mekik','Sit-up mit Hantel','Dumbbell sit-up','Подъём корпуса с гантелью','Relevé de buste avec haltère'],[
+    ['Sırtüstü yat, dizlerini bük.','Hafif bir dumbbell’ı göğsünde tut.','Karnını sıkarak yavaşça kalk.','Yavaşça in. Önce ağırlıksız dene.'],
+    ['Auf den Rücken legen, Knie beugen.','Eine leichte Hantel vor der Brust halten.','Bauch anspannen, langsam hochkommen.','Langsam ablegen. Probier es zuerst ohne Gewicht.'],
+    ['Lie on your back with knees bent.','Hold a light dumbbell at your chest.','Tighten your abs and come up slowly.','Lower slowly. Try it without weight first.'],
+    ['Ляг на спину, согни колени.','Держи лёгкую гантель у груди.','Напряги пресс и медленно поднимись.','Медленно опустись. Сначала попробуй без веса.'],
+    ['Allonge-toi sur le dos, genoux pliés.','Tiens un haltère léger contre la poitrine.','Serre les abdos et monte lentement.','Redescends lentement. Essaie d’abord sans poids.']]],
+  ['dbcalf',40,'db',['calves'],['Dumbbell ile parmak ucu','Wadenheben mit Hanteln','Dumbbell calf raise','Подъём на носки с гантелями','Montées sur pointes avec haltères'],[
+    ['Dik dur, dumbbell’ları yanında tut.','Topuklarını kaldır, parmak ucuna çık.','Yukarıda bir saniye bekle.','Yavaşça in, dengeni kaybetme.'],
+    ['Aufrecht stehen, Hanteln seitlich halten.','Fersen heben, auf die Zehenspitzen gehen.','Oben eine Sekunde halten.','Langsam senken, Balance halten.'],
+    ['Stand tall with the dumbbells at your sides.','Lift your heels and rise onto your toes.','Hold for one second at the top.','Lower slowly and keep your balance.'],
+    ['Стой прямо, гантели по бокам.','Подними пятки, встань на носки.','Задержись на секунду вверху.','Медленно опустись, держи равновесие.'],
+    ['Tiens-toi droit, haltères le long du corps.','Lève les talons, monte sur la pointe des pieds.','Tiens une seconde en haut.','Redescends lentement en gardant l’équilibre.']]],
+
+  ['ballwall',40,'ball',['thighs','glutes'],['Duvarda topla squat','Wand-Kniebeuge mit Ball','Ball wall squat','Приседания с мячом у стены','Squat au mur avec ballon'],[
+    ['Topu belinle duvar arasına koy.','Ayaklarını biraz öne al.','Topa yaslanarak yavaşça in.','Dizlerin rahatsa sandalye hizasında dur, sonra kalk.'],
+    ['Den Ball zwischen unteren Rücken und Wand klemmen.','Füße etwas nach vorn stellen.','An den Ball gelehnt langsam senken.','Auf Stuhlhöhe stoppen, wenn die Knie es zulassen, dann hoch.'],
+    ['Put the ball between your lower back and a wall.','Move your feet a little forward.','Lean on the ball and lower slowly.','Stop at chair height if your knees feel fine, then stand up.'],
+    ['Зажми мяч между поясницей и стеной.','Поставь ноги чуть вперёд.','Опираясь на мяч, медленно опустись.','Остановись на уровне стула, если коленям удобно, и встань.'],
+    ['Cale le ballon entre le bas du dos et le mur.','Avance un peu les pieds.','Appuyé sur le ballon, descends lentement.','Arrête à hauteur de chaise si les genoux vont bien, puis remonte.']]],
+  ['ballbridge',30,'ball',['glutes','thighs','lowerback'],['Topla köprü','Brücke mit Ball','Ball bridge','Мостик на мяче','Pont avec ballon'],[
+    ['Sırtüstü yat, topuklarını topun üstüne koy.','Kollarını yanında yere bas.','Kalçanı sıkarak kaldır, topu sabit tut.','Yavaşça in. Belin ağrırsa dur.'],
+    ['Auf den Rücken legen, Fersen auf den Ball.','Arme neben dem Körper auf den Boden drücken.','Gesäß anspannen, Hüfte heben, Ball ruhig halten.','Langsam senken. Bei Rückenschmerzen aufhören.'],
+    ['Lie on your back with your heels on the ball.','Press your arms into the floor beside you.','Squeeze your glutes, lift your hips, keep the ball still.','Lower slowly. Stop if your back hurts.'],
+    ['Ляг на спину, пятки на мяч.','Руки прижми к полу вдоль тела.','Напряги ягодицы, подними таз, держи мяч неподвижно.','Медленно опустись. При боли в спине остановись.'],
+    ['Allonge-toi sur le dos, talons sur le ballon.','Appuie les bras au sol le long du corps.','Serre les fessiers, lève le bassin, garde le ballon stable.','Redescends lentement. Arrête si le dos fait mal.']]],
+  ['ballplank',20,'ball',['abs','shoulders'],['Top üstünde plank','Unterarmstütz auf dem Ball','Ball plank','Планка на мяче','Planche sur ballon'],[
+    ['Topu duvara daya, kaymasın.','Dirseklerini topun üstüne koy.','Ayaklarını geriye al, vücudun düz olsun.','Karnını sık. Zorlanırsan dizlerini yere koy.'],
+    ['Den Ball an die Wand legen, damit er nicht wegrollt.','Unterarme auf den Ball stützen.','Füße nach hinten, Körper gerade.','Bauch anspannen. Zu schwer? Knie ablegen.'],
+    ['Put the ball against a wall so it cannot roll away.','Rest your forearms on the ball.','Step your feet back and keep your body straight.','Tighten your abs. Too hard? Put your knees down.'],
+    ['Приставь мяч к стене, чтобы не укатился.','Поставь предплечья на мяч.','Отведи ноги назад, тело прямое.','Напряги пресс. Тяжело? Поставь колени на пол.'],
+    ['Cale le ballon contre un mur pour qu’il ne roule pas.','Pose les avant-bras sur le ballon.','Recule les pieds, corps droit.','Serre les abdos. Trop dur ? Pose les genoux.']]],
+  ['ballback',30,'ball',['lowerback','back'],['Topta sırt kaldırma','Rückenstrecken auf dem Ball','Ball back extension','Подъём спины на мяче','Extension du dos sur ballon'],[
+    ['Karnını topun üstüne koy, ayaklarını yere bas.','Ellerini göğsünde tut.','Gövdeni vücudun düz olana kadar kaldır.','Fazla geriye gitme, yavaşça in. Belin ağrırsa dur.'],
+    ['Mit dem Bauch auf den Ball, Füße fest am Boden.','Hände vor die Brust nehmen.','Oberkörper heben, bis der Körper gerade ist.','Nicht überstrecken, langsam senken. Bei Rückenschmerzen aufhören.'],
+    ['Lie with your belly on the ball, feet on the floor.','Keep your hands at your chest.','Lift your upper body until you are in a straight line.','Do not go further, lower slowly. Stop if your back hurts.'],
+    ['Ляг животом на мяч, стопы упри в пол.','Руки у груди.','Подними корпус до прямой линии.','Не прогибайся сильнее, медленно опустись. При боли в спине остановись.'],
+    ['Ventre sur le ballon, pieds bien au sol.','Mains contre la poitrine.','Lève le buste jusqu’à être bien droit.','Ne va pas plus loin, redescends lentement. Arrête si le dos fait mal.']]],
+
+  ['ropejump',30,'rope',['calves','thighs'],['İp atlama','Seilspringen','Rope jump','Прыжки на скакалке','Saut à la corde'],[
+    ['Tutacakları kalça hizasında tut.','İpi kolunla değil bileğinle çevir.','Çok alçak zıpla, birkaç santim yeter.','Parmak uçlarına yumuşak in. Dizin ağrırsa dur.'],
+    ['Die Griffe auf Hüfthöhe halten.','Das Seil aus dem Handgelenk drehen.','Nur wenige Zentimeter hoch springen.','Weich auf den Fußballen landen. Bei Knieschmerzen aufhören.'],
+    ['Hold the handles at hip height.','Turn the rope with your wrists, not your arms.','Jump low, a few centimetres is enough.','Land softly on the balls of your feet. Stop if your knees hurt.'],
+    ['Держи ручки на уровне таза.','Крути скакалку кистями, а не руками.','Прыгай низко, хватит пары сантиметров.','Мягко приземляйся на носки. При боли в коленях остановись.'],
+    ['Tiens les poignées à hauteur des hanches.','Tourne la corde avec les poignets, pas les bras.','Saute bas, quelques centimètres suffisent.','Atterris en douceur sur l’avant du pied. Arrête si les genoux font mal.']]],
+  ['roperun',30,'rope',['calves','thighs','abs'],['Koşar adım ip atlama','Laufschritt mit Seil','Rope running step','Бег со скакалкой','Pas de course à la corde'],[
+    ['İpi bileğinle çevir.','Yerinde koşar gibi ayak değiştir.','Her çevirişte bir ayağınla ipi geç.','Gövden dik kalsın, nefesini tutma.'],
+    ['Das Seil aus dem Handgelenk drehen.','Füße wechseln wie beim Laufen auf der Stelle.','Bei jeder Umdrehung mit einem Fuß über das Seil.','Oberkörper aufrecht, weiter atmen.'],
+    ['Turn the rope with your wrists.','Switch feet as if running on the spot.','Clear the rope with one foot on each turn.','Stay upright and keep breathing.'],
+    ['Крути скакалку кистями.','Меняй ноги, будто бежишь на месте.','На каждый оборот перешагивай одной ногой.','Корпус прямо, не задерживай дыхание.'],
+    ['Tourne la corde avec les poignets.','Change de pied comme en courant sur place.','À chaque tour, passe un pied au-dessus de la corde.','Reste droit et continue de respirer.']]]
+].forEach(([id, work, tool, areas, n, h]) => MOVES.push({ id, work, tool, areas, n: inLang(n), h: inLang(h) }));
+
+const TOOLS = [
+  { id:'band', en:'resistance band', n:['Direnç bandı','Widerstandsband','Resistance band','Эспандер-лента','Élastique'], w:['Bandı önce kontrol et. Yırtık varsa kullanma.','Prüfe das Band vorher. Bei Rissen nicht benutzen.','Check the band first. Do not use it if it is torn.','Сначала проверь ленту. Если есть надрывы, не используй.','Vérifie d’abord l’élastique. Ne l’utilise pas s’il est fissuré.'] },
+  { id:'loop', en:'mini loop band', n:['Diz bandı','Miniband','Mini band','Мини-лента','Mini-bande'], w:['Hafif bantla başla. Bant dizinin üstünde dursun, tam üzerinde değil.','Mit leichtem Band anfangen. Es sitzt über dem Knie, nicht darauf.','Start with a light band. Keep it above the knee, not on it.','Начни с лёгкой ленты. Она должна быть выше колена, а не на нём.','Commence avec une bande légère. Place-la au-dessus du genou, pas dessus.'] },
+  { id:'db', en:'dumbbells', n:['Dumbbell','Kurzhanteln','Dumbbells','Гантели','Haltères'], w:['Hafif ağırlıkla başla. Hareketi düzgün yapamıyorsan ağırlığı azalt.','Fang leicht an. Wird die Technik unsauber, nimm weniger Gewicht.','Start light. If your form breaks, use less weight.','Начни с малого веса. Если техника страдает, возьми меньше.','Commence léger. Si le mouvement se dégrade, prends moins lourd.'] },
+  { id:'ball', en:'exercise ball', n:['Pilates topu','Gymnastikball','Exercise ball','Фитбол','Ballon de gym'], w:['Kaymayan zeminde, duvarın yanında çalış.','Trainiere auf rutschfestem Boden neben einer Wand.','Train on a non-slip floor next to a wall.','Занимайся на нескользком полу рядом со стеной.','Entraîne-toi sur un sol antidérapant, près d’un mur.'] },
+  { id:'mat', en:'yoga mat', n:['Mat','Matte','Mat','Коврик','Tapis'], w:['Mat kaymasın, belini ve dizlerini korur.','Die Matte darf nicht rutschen. Sie schont Rücken und Knie.','Make sure the mat does not slip. It protects your back and knees.','Коврик не должен скользить. Он бережёт спину и колени.','Le tapis ne doit pas glisser. Il protège le dos et les genoux.'], use:['situp','plank','side','superman','bridge','push'] },
+  { id:'rope', en:'jump rope', n:['Atlama ipi','Springseil','Jump rope','Скакалка','Corde à sauter'], w:['Etrafında boş yer olsun, spor ayakkabı giy.','Achte auf freien Platz und trage Sportschuhe.','Keep the space around you clear and wear sports shoes.','Освободи место вокруг и надень кроссовки.','Garde de l’espace autour de toi et mets des baskets.'] }
+];
+TOOLS.forEach(t => { t.n = inLang(t.n); t.w = inLang(t.w); });
+const TT = {
+  tr:{ q:'Evde hangi alet var?', none:'Aletsiz', no:(t, a) => t + ' ile ' + a.toLocaleLowerCase('tr') + ' için hareket yok. Aletsiz olanlar:' },
+  de:{ q:'Welches Gerät hast du zu Hause?', none:'Ohne Gerät', no:(t, a) => 'Keine Übung mit ' + t + ' für ' + a + '. Ohne Gerät geht das:' },
+  en:{ q:'What equipment do you have?', none:'No equipment', no:(t, a) => 'No ' + t.toLowerCase() + ' move for ' + a.toLowerCase() + '. Without equipment:' },
+  ru:{ q:'Что есть дома?', none:'Без снарядов', no:(t, a) => t + ': нет упражнений для «' + a.toLowerCase() + '». Без снарядов:' },
+  fr:{ q:'Quel matériel as-tu ?', none:'Sans matériel', no:(t, a) => t + ' : pas d’exercice pour « ' + a.toLowerCase() + ' ». Sans matériel :' }
+};
+const FREE = MOVES.filter(m => !m.tool), TOOL_KEY = 'foulx.tool.v1';
+let tool = null;
+try { const s = localStorage.getItem(TOOL_KEY); if (TOOLS.some(t => t.id === s)) tool = s; } catch(e){}
+const curTool = () => TOOLS.find(t => t.id === tool);
+const toolMoves = t => t.use ? t.use.map(moveById) : MOVES.filter(m => m.tool === t.id);
+// Moves for the chosen area and equipment. miss: this equipment has nothing for the area.
+function pickMoves(){
+  const a = AREAS.find(x => x.id === area), t = curTool();
+  if (!t) return { list: a ? a.m.map(moveById) : [], miss: false };
+  if (!a) return { list: toolMoves(t), miss: false };
+  const list = toolMoves(t).filter(m => m.areas ? m.areas.includes(a.id) : a.m.includes(m.id));
+  return list.length ? { list, miss: false } : { list: a.m.map(moveById), miss: true };
+}
+const toolRow = () => `<div class="tools"><h3>${TT[L()].q}</h3><div class="chips" role="group">${[null, ...TOOLS].map(t => `<button type="button" data-t="${t ? t.id : ''}" aria-pressed="${(t ? t.id : null) === tool}">${t ? t.n[L()] : TT[L()].none}</button>`).join('')}</div></div>`;
+function bindTools(done){
+  view.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => {
+    tool = b.dataset.t || null;
+    try { tool ? localStorage.setItem(TOOL_KEY, tool) : localStorage.removeItem(TOOL_KEY); } catch(e){}
+    view.querySelectorAll('[data-t]').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.t || null) === tool)));
+    done();
+  }));
+}
+
+// Equipment in the drawings: solid = weights, line = bands and rope, ball = behind the body.
+const ring = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const N = v => v.toFixed(1);
+const weight = ([x, y], up) => up ? `M${N(x-1.5)} ${N(y-6)}h3v12h-3ZM${N(x-6)} ${N(y-11)}h12v5.500h-12ZM${N(x-6)} ${N(y+5.5)}h12v5.500h-12Z` : `M${N(x-6)} ${N(y-1.5)}h12v3h-12ZM${N(x-11)} ${N(y-6)}h5.500v12h-5.500ZM${N(x+5.5)} ${N(y-6)}h5.500v12h-5.500Z`;
+const seg = (...p) => 'M' + p.map(q => N(q[0]) + ' ' + N(q[1])).join('L');
+const along = (a, b, v) => [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v];
+const kneeLoop = o => { const c = along(o.p, o.knee, .78), dx = o.knee[0] - o.p[0], dy = o.knee[1] - o.p[1], k = Math.hypot(dx, dy) || 1; return seg([c[0] - dy/k*7.5, c[1] + dx/k*7.5], [c[0] + dy/k*8, c[1] - dx/k*8]); };
+const ankleLoop = o => { const x = o.a[0] - o.a2[0], y = o.a[1] - o.a2[1], k = Math.hypot(x, y) || 1, q = [-y/k*3.5, x/k*3.5], e = [x/k*4, y/k*4]; return seg([o.a[0]+q[0]+e[0], o.a[1]+q[1]+e[1]-5], [o.a2[0]+q[0]-e[0], o.a2[1]+q[1]-e[1]-5], [o.a2[0]-q[0]-e[0], o.a2[1]-q[1]-e[1]-5], [o.a[0]-q[0]+e[0], o.a[1]-q[1]+e[1]-5]) + 'Z'; };
+const rope = o => { const r = o.x * 2 * Math.PI, s = Math.sin(r), c = -Math.cos(r), m = Math.max(0, c), X = o.h[0] + s * 58 - 14 * m, Y = c > 0 ? o.h[1] + (151 - o.h[1]) * c : o.h[1] + c * 92, w = 5 + 9 * Math.abs(c), u = (Y - o.h[1]) * .7; return `M${N(o.h[0])} ${N(o.h[1])}C${N(X - w - 4)} ${N(o.h[1] + u)} ${N(X - w)} ${N(Y)} ${N(X)} ${N(Y)}S${N(X + w + 4)} ${N(o.h[1] + u)} ${N(o.h[0] + 3)} ${N(o.h[1])}`; };
+const UP = { p:[100,82], ta:-90, hd:-86, f:[100,147], fa:0 }, SEAT = { p:[86,142], ta:-94, hd:-88, f:[150,144], fa:-82 };
+const HINGE = { p:[84,86], ta:-22, hd:-12, f:[98,147], fa:0 }, LIE = FIG.bridge.k[0];
+Object.assign(FIG, {
+  bandrow:{ hot:['lat','trap','bi'], g:o => ({ line: seg([o.a[0] + 5, o.a[1] - 10], o.h) }), box:'34 40 174 116', k:[{ ...SEAT, h:[123,113] }, { ...SEAT, h:[101,118] }] },
+  bandcurl:{ box:'-14 0 234 156', hot:['bi','fore'], g:o => ({ line: seg([o.a[0] + 5, 151], o.h) }), k:[{ ...UP, h:[112,83] }, { ...UP, h:[121,51] }] },
+  bandpress:{ box:'-32 -22 264 178', hot:['delt','tri'], g:o => ({ line: seg([o.a[0] + 5, 151], o.h) }), k:[{ ...UP, h:[116,38] }, { ...UP, h:[106,1] }] },
+  bandchest:{ box:'-14 0 234 156', hot:['pec','tri'], g:o => ({ line: seg(o.at(31, -11), o.at(24, -9), o.h) }), k:[{ ...UP, h:[121,52] }, { ...UP, h:[141,48] }] },
+  bandlift:{ box:'-14 0 234 156', hot:['glute','ham','low'], g:o => ({ line: seg([o.a[0] + 5, 151], o.h) }), k:[{ ...UP, p:[98,82], f:[98,147], h:[108,84] }, { ...HINGE, h:[118,113] }] },
+  bandcalf:{ hot:['calf'], box:'34 40 174 116', g:o => ({ line: seg([o.a[0] + Math.cos(rad(o.fa)) * 11, o.a[1] + Math.sin(rad(o.fa)) * 11], o.h) }), k:[{ ...SEAT, ta:-100, h:[114,116], fa:-98 }, { ...SEAT, ta:-100, h:[114,116], fa:-38 }] },
+  bandsit:{ hot:['abs','obl'], box:'34 40 174 116', g:o => ({ line: seg([o.a[0] + 5, o.a[1] - 10], o.h) }), k:[{ ...SEAT, h:[121,112] }, { ...SEAT, ta:-126, hd:-112, h:[101,114] }] },
+  looppush:{ ...FIG.push, g:o => ({ line: seg([o.h[0] - 6, o.h[1] - 7], [o.h[0] + 8, o.h[1] - 8]) }) },
+  dbsitup:{ ...FIG.situp, g:o => ({ solid: weight(o.at(29, 15)) }) },
+  dbcalf:{ box:'-14 0 234 156', hot:['calf'], g:o => ({ solid: weight(o.h) }), k:[{ ...UP, h:[108,85] }, { ...UP, p:[100,73], h:[108,76], f:[100,138], fa:42 }] },
+  loopsquat:{ ...FIG.squat, g:o => ({ line: kneeLoop(o) }) },
+  loopbridge:{ ...FIG.bridge, g:o => ({ line: kneeLoop(o) }) },
+  loopkick:{ box:'-14 0 234 156', hot:['glute','ham'], prop:'<path d="M146 -6V152"/>', g:o => ({ line: ankleLoop(o) }), k:[{ ...UP, h:[138,58], f:[101,147], f2:[106,146], fb:0 }, { ...UP, ta:-87, h:[138,58], f:[66,136], fa:34, f2:[106,146], fb:0 }] },
+  loopplank:{ ...FIG.plank, hot:['abs','obl','glute'], g:o => ({ line: ankleLoop(o) }), k:[{ ...PLANK, f2:[50,138], fb:78 }, { ...PLANK, f:[47,122], fa:92, f2:[50,138], fb:78 }] },
+  goblet:{ ...FIG.squat, g:o => ({ solid: weight(o.at(33, 17), 1) }), k:FIG.squat.k.map(k => ({ ...k, h:'hold' })) },
+  dbrow:{ box:'-14 0 234 156', hot:['lat','trap','bi'], g:o => ({ solid: weight(o.h) }), k:[{ ...HINGE, h:[121,112] }, { ...HINGE, h:[104,94] }] },
+  dbpress:{ box:'-32 -22 264 178', hot:['delt','tri'], g:o => ({ solid: weight(o.h) }), k:[{ ...UP, h:[116,38] }, { ...UP, h:[106,1] }] },
+  dbcurl:{ box:'-14 0 234 156', hot:['bi','fore'], g:o => ({ solid: weight(o.h) }), k:[{ ...UP, h:[112,83] }, { ...UP, h:[121,51] }] },
+  dbfloor:{ hot:['pec','tri'], g:o => ({ solid: weight(o.h) }), k:[{ ...LIE, h:[86,124] }, { ...LIE, h:[81,101] }] },
+  dblift:{ box:'-14 0 234 156', hot:['ham','glute','low'], g:o => ({ solid: weight(o.h) }), k:[{ ...UP, p:[98,82], f:[98,147], h:[110,84] }, { ...HINGE, h:[118,113] }] },
+  ballwall:{ box:'-14 0 234 156', hot:['quad','glute'], prop:'<path d="M50 -6V152"/>', g:o => { const c = o.at(14, 0); return { ball: ring(71, c[1], 18) }; }, k:[{ p:[97,85], ta:-90, hd:-86, h:[134,56], f:[116,147], fa:0 }, { p:[97,112], ta:-90, hd:-86, h:[134,83], f:[128,147], fa:0 }].map((k, i) => i ? { ...k, f:[122,147] } : { ...k, f:[122,147], p:[97,88], h:[134,59] }) },
+  ballbridge:{ hot:['glute','ham','low'], g:() => ({ ball: ring(167, 134, 18) }), k:[{ p:[111,142], ta:-180, hd:-174, h:[112,149], f:[163,113], fa:-62 }, { p:[109,122], ta:-209, hd:-176, h:[112,149], f:[166,113], fa:-62 }] },
+  ballplank:{ hot:['abs','obl','delt'], g:() => ({ ball: ring(156, 134, 18) }), k:[{ p:[114,110], ta:-26, hd:-18, h:[170,113], f:[56,139], fa:66 }, { p:[114,108], ta:-23, hd:-16, h:[170,113], f:[56,139], fa:66 }], elbow:[151,114] },
+  ballback:{ hot:['low','lat','glute'], g:() => ({ ball: ring(106, 132, 20) }), k:[{ p:[95,104], ta:28, hd:34, h:'chest', f:[50,143], fa:62 }, { p:[95,103], ta:-38, hd:-32, h:'chest', f:[50,143], fa:62 }] },
+  ropejump:{ box:'-32 -20 264 176', hot:['calf','quad'], ms:1300, g:o => ({ line: rope(o) }), k:[{ ...UP, h:[116,84] }, { ...UP, p:[100,74], h:[116,78], f:[100,138], fa:34 }] },
+  roperun:{ box:'-32 -20 264 176', hot:['calf','quad'], ms:1500, g:o => ({ line: rope(o) }), k:[{ ...UP, p:[100,80], h:[116,84], f:[99,146], fa:8, f2:[108,126], fb:14 }, { ...UP, p:[100,80], h:[116,84], f:[106,126], fa:14, f2:[101,145], fb:8 }] }
+});
+// With no equipment chosen, every tool that fits the area is listed under its own name.
+// The mat is left out here because its moves are the ones without equipment.
+const areaTools = a => TOOLS.filter(t => !t.use).map(t => [t, toolMoves(t).filter(m => m.areas.includes(a.id))]).filter(x => x[1].length)
+  .map(([t, ms]) => `<h2 class="eqh">${t.n[L()]}</h2><div class="grid">${ms.map(moveCard).join('')}</div>`).join('');
+
 // The coach service sends its limit message in Turkish, German or English only.
 const LIMIT_MORE = {
   ru:['Твои вопросы на сегодня закончились. Завтра я снова здесь. Упражнения можно делать дальше.','Тренер сейчас очень занят. Попробуй чуть позже.'],
@@ -911,11 +1172,16 @@ function renderMoves(){
   stopVoice();
   view.innerHTML = `<h1>${t.title}</h1>
     <button class="btn btn-primary" id="circuit" style="flex-direction:column;gap:4px;margin-bottom:16px;color:#0A0A0A">${t.all}<span style="font-size:14px;font-weight:600">${t.sub}</span></button>
-    <div class="grid">${MOVES.map(moveCard).join('')}</div>
+    <div class="card">${toolRow().replace('class="tools"', '')}</div><div id="mvlist"></div>
     <p class="muted" style="margin-top:16px;color:#D6D3D1">${t.safe}</p>`;
   view.querySelector('h1').after(langRow(renderMoves));
   $('#circuit').addEventListener('click', () => startTimer(BASIC));
-  bindCards(view.querySelector('#circuit').nextElementSibling);
+  const list = () => {
+    const eq = curTool();
+    $('#mvlist').innerHTML = `${eq ? `<p class="warn">${eq.w[l]}</p>` : ''}<div class="grid">${(eq ? toolMoves(eq) : FREE).map(moveCard).join('')}</div>`;
+    bindCards($('#mvlist'));
+  };
+  bindTools(list); list();
 }
 
 function renderMove(m){
@@ -925,7 +1191,7 @@ function renderMove(m){
     <p class="muted" style="margin-bottom:14px;color:#D6D3D1;font-size:13px">${t.by} ${m.by}. ${t.yt}</p>` : ''}
     <h2>${BT[l].mus}</h2><div class="shot">${figure(m.id, m.n[l])}</div>
     <button class="btn btn-primary" id="one" style="color:#0A0A0A;margin-bottom:14px">${t.start} · ${m.work} ${t.sec}</button>
-    <div class="card"><h3>${t.how}</h3><ol class="how">${m.h[l].map(x => `<li>${x}</li>`).join('')}</ol></div>
+    ${m.tool ? `<p class="warn">${TOOLS.find(x => x.id === m.tool).w[l]}</p>` : ''}<div class="card"><h3>${t.how}</h3><ol class="how">${m.h[l].map(x => `<li>${x}</li>`).join('')}</ol></div>
     <p class="muted">${t.safe}</p>`;
   stopVoice(); runFigures();
   $('.back').addEventListener('click', goBack);
