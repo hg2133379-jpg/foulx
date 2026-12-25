@@ -262,8 +262,10 @@ function withContext(q){
   const msg = '[Earlier in this chat]\n' + past + '\n[New message, answer only this, in its language]\n' + q;
   return msg.length <= 1000 ? msg : q;
 }
+// Answers are read aloud, so the coach is asked to talk instead of writing lists.
+const STYLE = '[Style: you are talking aloud. Sound like a lively, warm coach. At most 70 words, short sentences, no lists, no headings, no symbols. Name one or two moves at most. End with one motivating sentence. Never promise results.]\n';
 function withInfo(q){
-  const info = areaContext(), full = info + withContext(q);
+  const info = STYLE + areaContext(), full = info + withContext(q);
   return full.length <= 1000 ? full : (info + q).slice(0, 1000);
 }
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
@@ -465,12 +467,18 @@ async function speak(text){
   if (voices.length && !match.length) return false;
   const voice = match.find(v => /natural|google|premium|enhanced/i.test(v.name)) || match[0];
   const parts = (text.replace(/•/g, '').match(/[^.!?\n]+(?:[.!?]+(?=\s|$)|[.!?](?=\S)[^.!?\n]*)*[.!?]*/g) || [text]).map(x => x.trim()).filter(Boolean);
+  // Joining short sentences avoids a pause after each one.
+  const chunks = [];
+  for (const p of parts){
+    const last = chunks.length - 1;
+    if (last >= 0 && chunks[last].length + p.length < 150) chunks[last] += (/[.!?:,]$/.test(chunks[last]) ? ' ' : '. ') + p; else chunks.push(p);
+  }
   let ok = false;
-  for (const part of parts){
+  for (const part of chunks){
     if (id !== session) return true;
     await new Promise(r => {
       const u = new SpeechSynthesisUtterance(part);
-      u.lang = lang; if (voice) u.voice = voice;
+      u.lang = lang; u.rate = 1.15; u.pitch = 1.1; if (voice) u.voice = voice;
       const timer = setTimeout(() => { speechSynthesis.cancel(); fin(); }, 5000 + part.length * 150);
       function fin(){ clearTimeout(timer); if (endSpeech === fin) endSpeech = null; r(); }
       endSpeech = fin;
