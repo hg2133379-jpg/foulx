@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Laufglut</title>
 <script>if (location.protocol === 'http:' && /(^|\.)laufglut\.de$/.test(location.hostname)) location.replace('https://laufglut.de/' + location.search);</script>
-<meta name="description" content="Laufglut is a mobile-first running coach web app. Snap or type a training week and get a next session plan with distance, pace and rest, a tip, a motivation message, and a history of past plans.">
+<meta name="description" content="Laufglut is a mobile-first running coach web app. Type a training week and get a next session plan with distance, pace and rest, a tip, a motivation message, and a history of past plans.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/index.css">
 <style>
 :root{--blue:#F97316;--bg:#0A0A0A;--text:#F9FAFB;--success:#16A34A;--error:#DC2626;--muted:#9CA3AF;--card:#161616;--line:#2C2C2C;}
@@ -115,6 +115,26 @@ nav button[aria-current="page"]{color:var(--blue)}
 .chat p{margin:0;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
 .chat .me{align-self:flex-end;background:#7C2D12;max-width:88%}
 .chat .coach{align-self:flex-start;background:#262626;max-width:94%}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:flex;align-items:flex-end;justify-content:center;padding:16px;overflow:auto}
+.sheet .card{width:100%;max-width:430px;margin:auto 0 0}.addr{display:block;font-size:28px;color:#FDBA74;margin:4px 0}
+#th{display:none}
+body.tv{background:linear-gradient(120deg,#0A0A0A 30%,#7C2D12 130%);overflow:hidden;font-size:1.7vw}
+.tv .app{max-width:none}.tv header,.tv nav,.tv footer{display:none}.tv main{padding:3vh 4vw;height:100vh;overflow:hidden}
+.tv button:focus{outline:.35vw solid #fff!important;outline-offset:.25vw}
+.tv .brand{font-size:3vw}.tv .langs{margin-bottom:2vh}.tv .langs button{font-size:1.3vw;min-height:5.5vh}
+.tvhome{display:flex}.tvmap{width:30vw;text-align:center}.tvside{flex:1;padding-left:3vw}.tvmap .body{height:62vh;margin:1vh auto}
+.tv h2{font-size:2vw;margin-bottom:1.6vh}.tv .chips{justify-content:flex-start;margin:0 -.4vw}.tv .chips button{font-size:1.5vw;min-height:6.4vh;padding:0 1.5vw;border-radius:4vh;margin:.4vw}.tv .chips{gap:0}
+.tv .tools{margin-top:2vh;padding-top:2vh}.tv .tools h3{font-size:2vw;margin-bottom:1.6vh}
+.tvlist{margin:2.2vh 0;font-size:1.5vw;line-height:1.4;color:#E7E5E4}.tv .warn{font-size:1.5vw}.tv .muted{font-size:1.15vw;margin-top:1.6vh}
+.tv .btn{font-size:1.9vw;min-height:9vh;margin-top:0;padding:0 2vw}.tv .btn-primary{color:#0A0A0A}
+.tv #tn{position:absolute;left:60vw;right:4vw;top:7vh;margin:0;font-size:3vw;line-height:1.15}
+.tv #tp{position:absolute;left:4vw;top:7vh;width:53vw;height:66vh;margin:0}.tv #tp .fig{height:66vh}
+.tv #tf{position:absolute;left:60vw;right:4vw;top:22vh;text-align:left;font-size:2vw}
+.tv #tc{position:absolute;left:60vw;top:27vh;font-size:11vw;text-align:left}
+.tv .bar{position:absolute;left:4vw;right:4vw;top:78vh;margin:0;height:1.6vh}
+.tv #th{display:block;position:absolute;left:60vw;right:4vw;top:49vh;font-size:1.4vw;line-height:1.4;padding-left:2vw}
+.tv .two{position:absolute;left:4vw;width:60vw;top:83vh}.tv .two .btn{margin-right:1vw}.tv #tstop{position:absolute;right:4vw;width:29vw;top:83vh}
+.tv .loading{padding-top:30vh}.tv .loading h1{font-size:4vw}.tv .loading .btn{width:30vw;margin:4vh auto 0}
 </style>
 </head>
 <body>
@@ -134,7 +154,6 @@ nav button[aria-current="page"]{color:var(--blue)}
     <button data-tab="history">History</button>
     <button data-tab="account">Account</button>
   </nav>
-  <input type="file" id="photo" accept="image/*" capture="environment" class="hidden">
 </div>
 
 <script>
@@ -198,9 +217,9 @@ function makePlan(text, source){
 }
 
 const HT = {
-  tr:{ tag:'Cebindeki spor koçun', nav:['Ana sayfa','Hareketler','Geçmiş','Hesap'], coach:'Koça sor', none:'Haritadan bir yer seç, koç ona göre cevap versin. Ya da doğrudan sor.', type:'Ya da sorunu yaz', ph:'örn. 30 mekik kaç kalori yakar?', ask:'Sor', empty:'Önce bir soru yaz.', run:'Koşu planı', ex:'Örnek', next:'Sıradaki antrenmanın', dist:'Mesafe', pace:'Tempo', rest:'Dinlenme', restx:'En zor koşudan sonra bir gün.', snap:'Antrenman notunun fotoğrafını çek', week:'Ya da haftanı birkaç satırla yaz', weekph:'örn. Pazartesi 5 km kolay, Pazar 12 km uzun koşu', go:'Planımı hazırla' },
-  de:{ tag:'Dein Sportcoach für die Tasche', nav:['Start','Übungen','Verlauf','Konto'], coach:'Frag den Coach', none:'Wähle eine Stelle auf der Karte, dann passt der Coach seine Antwort an. Oder frag direkt.', type:'Oder schreib deine Frage', ph:'z. B. Wie viele Kalorien verbrauchen 30 Sit-ups?', ask:'Fragen', empty:'Schreib zuerst eine Frage.', run:'Laufplan', ex:'Beispiel', next:'Deine nächste Einheit', dist:'Distanz', pace:'Tempo', rest:'Pause', restx:'Ein Ruhetag nach dem härtesten Lauf.', snap:'Trainingsnotiz fotografieren', week:'Oder beschreib deine Woche in ein paar Zeilen', weekph:'z. B. Montag 5 km locker, Sonntag 12 km lang', go:'Plan erstellen' },
-  en:{ tag:'Your sports coach in your pocket', nav:['Home','Moves','History','Account'], coach:'Ask your coach', none:'Pick a spot on the map and the coach answers for it. Or just ask.', type:'Or type your question', ph:'e.g. How many calories do 30 sit-ups burn?', ask:'Ask', empty:'Type a question first.', run:'Running plan', ex:'Example only', next:'Your next session', dist:'Distance', pace:'Pace', rest:'Rest', restx:'One rest day after your hardest run.', snap:'Snap your training log', week:'Or type a few lines about your week', weekph:'e.g. Monday 5 km easy, Wednesday intervals, Sunday 12 km long run', go:'Get my plan' }
+  tr:{ tag:'Cebindeki spor koçun', nav:['Ana sayfa','Hareketler','Geçmiş','Hesap'], coach:'Koça sor', none:'Haritadan bir yer seç, koç ona göre cevap versin. Ya da doğrudan sor.', type:'Ya da sorunu yaz', ph:'örn. 30 mekik kaç kalori yakar?', ask:'Sor', empty:'Önce bir soru yaz.', run:'Koşu planı', ex:'Örnek', next:'Sıradaki antrenmanın', dist:'Mesafe', pace:'Tempo', rest:'Dinlenme', restx:'En zor koşudan sonra bir gün.', week:'Haftanı birkaç satırla yaz', weekph:'örn. Pazartesi 5 km kolay, Pazar 12 km uzun koşu', go:'Planımı hazırla' },
+  de:{ tag:'Dein Sportcoach für die Tasche', nav:['Start','Übungen','Verlauf','Konto'], coach:'Frag den Coach', none:'Wähle eine Stelle auf der Karte, dann passt der Coach seine Antwort an. Oder frag direkt.', type:'Oder schreib deine Frage', ph:'z. B. Wie viele Kalorien verbrauchen 30 Sit-ups?', ask:'Fragen', empty:'Schreib zuerst eine Frage.', run:'Laufplan', ex:'Beispiel', next:'Deine nächste Einheit', dist:'Distanz', pace:'Tempo', rest:'Pause', restx:'Ein Ruhetag nach dem härtesten Lauf.', week:'Beschreib deine Woche in ein paar Zeilen', weekph:'z. B. Montag 5 km locker, Sonntag 12 km lang', go:'Plan erstellen' },
+  en:{ tag:'Your sports coach in your pocket', nav:['Home','Moves','History','Account'], coach:'Ask your coach', none:'Pick a spot on the map and the coach answers for it. Or just ask.', type:'Or type your question', ph:'e.g. How many calories do 30 sit-ups burn?', ask:'Ask', empty:'Type a question first.', run:'Running plan', ex:'Example only', next:'Your next session', dist:'Distance', pace:'Pace', rest:'Rest', restx:'One rest day after your hardest run.', week:'Type a few lines about your week', weekph:'e.g. Monday 5 km easy, Wednesday intervals, Sunday 12 km long run', go:'Get my plan' }
 };
 function paintShell(){
   const t = HT[L()];
@@ -234,8 +253,7 @@ function renderPlan(errorMsg = ''){
       <p class="stat">${t.pace}: <strong>5:50 /km</strong></p>
       <p class="stat">${t.rest}: ${t.restx}</p>
     </div>
-    <button class="btn btn-primary" id="snap">${t.snap}</button>
-    <div class="card" style="margin-top:20px">
+    <div class="card">
       <label class="label" for="week">${t.week}</label>
       <textarea id="week" placeholder="${t.weekph}"></textarea>
       <p class="error" id="err" role="alert"></p>
@@ -246,7 +264,6 @@ function renderPlan(errorMsg = ''){
   ta.value = draft;
   ta.addEventListener('input', () => saveDraft(ta.value));
   $('#err').textContent = errorMsg;
-  $('#snap').addEventListener('click', () => $('#photo').click());
   $('#go').addEventListener('click', onTypedSubmit);
   $('#coachGo').addEventListener('click', askCoach);
   view.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => quickAsk(b.textContent)));
@@ -267,7 +284,7 @@ function withContext(q){
   return msg.length <= 1000 ? msg : q;
 }
 // Answers are read aloud, so the coach is asked to talk instead of writing lists.
-const STYLE = '[Style: you are talking aloud. Sound like a lively, warm coach. At most 70 words, short sentences, no lists, no headings, no symbols. Name one or two moves at most. End with one motivating sentence. Never promise results.]\n';
+const STYLE = '[Style: you are talking aloud. Sound like a lively, warm coach. At most 70 words, short sentences, no lists, no headings, no symbols. Name one or two moves at most. End with one motivating sentence. Never promise results. In Turkish say "doktor", not "hekim".]\n';
 function withInfo(q){
   const info = STYLE + areaContext(), full = info + withContext(q);
   return full.length <= 1000 ? full : (info + q).slice(0, 1000);
@@ -510,28 +527,6 @@ function onTypedSubmit(){
 }
 
 // Checks that the picture decodes and is big enough to read.
-function photoReadable(file){
-  return new Promise(res => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => { URL.revokeObjectURL(url); res(img.naturalWidth >= 200 && img.naturalHeight >= 200); };
-    img.onerror = () => { URL.revokeObjectURL(url); res(false); };
-    img.src = url;
-  });
-}
-
-$('#photo').addEventListener('change', async e => {
-  const file = e.target.files && e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  const ok = await photoReadable(file);
-  if (!ok){
-    renderPlan('We could not read this photo. Try a clearer picture or type your week.');
-    return;
-  }
-  run('', 'Photo log');
-});
-
 async function run(text, source){
   stopVoice();
   view.innerHTML = `<div class="loading"><div class="spinner"></div><h2>Reading your week...</h2></div>`;
@@ -740,12 +735,14 @@ function showArea(){
   $('#areaOut').innerHTML = `<h2 style="margin-top:4px">${miss || !a || eq ? head : t.moves(a.n[l])}</h2>
     ${eq ? `<p class="warn">${miss ? TT[l].no(eq.n[l], a.n[l]) : eq.w[l]}</p>` : ''}
     <div class="grid">${list.map(moveCard).join('')}</div>
-    <button type="button" class="btn btn-secondary" id="areaRun" style="margin-bottom:16px">${t.run}</button>${a && !eq ? areaTools(a) : ''}`;
+    <button type="button" class="btn btn-secondary" id="areaRun" style="margin-bottom:16px">${t.run}</button>${tvBtn()}${a && !eq ? areaTools(a) : ''}`;
   bindCards($('#areaOut'));
   $('#areaRun').addEventListener('click', () => startTimer(list));
+  bindTv($('#areaOut'), list);
 }
 // Back from a move or the timer: to the map on the first page, otherwise to the list.
 function goBack(){
+  if (TV){ renderTv(); $('#tvstart').focus(); return; }
   if (currentTab !== 'plan'){ renderMoves(); window.scrollTo(0, 0); return; }
   renderPlan();
   if (area || tool) $('#areaOut').scrollIntoView(); else window.scrollTo(0, 0);
@@ -871,8 +868,8 @@ Object.assign(VT, {
     net:'Le coach est injoignable. Réessaie dans un instant.', novoice:'Aucune voix française sur cet appareil. Tu peux lire la réponse.', note:'Ta voix peut être envoyée au service vocal du navigateur pour être transcrite.' }
 });
 Object.assign(HT, {
-  ru:{ tag:'Твой спортивный тренер в кармане', nav:['Главная','Упражнения','История','Профиль'], coach:'Спроси тренера', none:'Выбери место на карте, и тренер ответит о нём. Или просто спроси.', type:'Или напиши вопрос', ph:'напр. Сколько калорий сжигают 30 скручиваний?', ask:'Спросить', empty:'Сначала напиши вопрос.', run:'План бега', ex:'Пример', next:'Твоя следующая тренировка', dist:'Дистанция', pace:'Темп', rest:'Отдых', restx:'Один день после самой тяжёлой пробежки.', snap:'Сфотографируй запись тренировки', week:'Или опиши свою неделю в нескольких строках', weekph:'напр. понедельник 5 км легко, воскресенье 12 км', go:'Составить план' },
-  fr:{ tag:'Ton coach sportif dans la poche', nav:['Accueil','Exercices','Historique','Compte'], coach:'Demande au coach', none:'Choisis une zone sur la carte et le coach s’y adapte. Ou pose ta question.', type:'Ou écris ta question', ph:'p. ex. Combien de calories brûlent 30 abdos ?', ask:'Demander', empty:'Écris d’abord une question.', run:'Plan de course', ex:'Exemple', next:'Ta prochaine séance', dist:'Distance', pace:'Allure', rest:'Repos', restx:'Un jour de repos après la course la plus dure.', snap:'Photographie ton carnet', week:'Ou décris ta semaine en quelques lignes', weekph:'p. ex. lundi 5 km tranquille, dimanche 12 km', go:'Créer mon plan' }
+  ru:{ tag:'Твой спортивный тренер в кармане', nav:['Главная','Упражнения','История','Профиль'], coach:'Спроси тренера', none:'Выбери место на карте, и тренер ответит о нём. Или просто спроси.', type:'Или напиши вопрос', ph:'напр. Сколько калорий сжигают 30 скручиваний?', ask:'Спросить', empty:'Сначала напиши вопрос.', run:'План бега', ex:'Пример', next:'Твоя следующая тренировка', dist:'Дистанция', pace:'Темп', rest:'Отдых', restx:'Один день после самой тяжёлой пробежки.', week:'Опиши свою неделю в нескольких строках', weekph:'напр. понедельник 5 км легко, воскресенье 12 км', go:'Составить план' },
+  fr:{ tag:'Ton coach sportif dans la poche', nav:['Accueil','Exercices','Historique','Compte'], coach:'Demande au coach', none:'Choisis une zone sur la carte et le coach s’y adapte. Ou pose ta question.', type:'Ou écris ta question', ph:'p. ex. Combien de calories brûlent 30 abdos ?', ask:'Demander', empty:'Écris d’abord une question.', run:'Plan de course', ex:'Exemple', next:'Ta prochaine séance', dist:'Distance', pace:'Allure', rest:'Repos', restx:'Un jour de repos après la course la plus dure.', week:'Décris ta semaine en quelques lignes', weekph:'p. ex. lundi 5 km tranquille, dimanche 12 km', go:'Créer mon plan' }
 });
 Object.assign(MT, {
   ru:{ title:'Упражнения', all:'Все 6 основных подряд', sub:'Около 5 минут, отдых 20 секунд', sec:'секунд', video:'Смотреть видео', back:'‹ Назад', how:'Как выполнять', start:'Запустить таймер', pause:'Пауза', go:'Продолжить', skip:'Пропустить', stop:'Закончить', ready:'Приготовься', work:'Начали', rest:'Отдых, дальше:', done:'Готово! Отличная работа.', of:'/', by:'Видео:', yt:'При просмотре устанавливается связь с YouTube. Возможна реклама, видео на английском.', safe:'Остановись при боли, головокружении или одышке. При проблемах с сердцем или суставами сначала спроси врача.' },
@@ -902,7 +899,7 @@ MOVES.forEach(m => { [m.n.ru, m.h.ru, m.n.fr, m.h.fr] = MOVE_MORE[m.id]; });
 // ---------- Equipment ----------
 // One tuple per move: id, seconds, tool, body areas, names and steps in the order tr, de, en, ru, fr.
 const LG = ['tr','de','en','ru','fr'];
-const inLang = a => Object.fromEntries(LG.map((l, i) => [l, a[i]]));
+const inLang = a => LG.reduce((o, l, i) => { o[l] = a[i]; return o; }, {});
 [
   ['bandrow',40,'band',['back','arms'],['Bantla kürek çekme','Rudern mit Band','Band row','Тяга ленты к поясу','Tirage avec élastique'],[
     ['Yere otur, bacaklarını uzat.','Bandı ayak tabanlarına sar, sıkıca tut.','Sırtın dik, dirseklerini geriye çek.','Yavaşça öne bırak.'],
@@ -1161,21 +1158,157 @@ function langRow(redraw){
   [['tr-TR','Türkçe'],['de-DE','Deutsch'],['ru-RU','Русский'],['fr-FR','Français'],['en-US','English']].forEach(([c, t]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.lang = c; b.textContent = t; b.setAttribute('aria-pressed', String(c === vlang));
-    b.addEventListener('click', () => { vlang = c; try { localStorage.setItem(LANG_KEY, c); } catch(e){} redraw(); paintShell(); });
+    b.addEventListener('click', () => { vlang = c; try { localStorage.setItem(LANG_KEY, c); } catch(e){} redraw(); if (!TV) paintShell(); });
     row.appendChild(b);
   });
   return row;
+}
+
+// ---------- TV mode ----------
+// The page runs on the TV by itself, so a call on the phone cannot stop the workout.
+// CAST_ID comes from the Google Cast developer console. While it is empty, the search button stays hidden.
+const CAST_ID = '';
+const CAST_NS = 'urn:x-cast:de.laufglut';
+const UA = navigator.userAgent, onCast = /CrKey/.test(UA);
+const TV = /[?&]tv\b/.test(location.search) || onCast || /Tizen|SMART-?TV|Web0S|WebOS|NetCast|HbbTV|VIDAA|Hisense|Viera|BRAVIA|GoogleTV|Google TV|Android TV/i.test(UA) || /\bAFT[A-Z]/.test(UA);
+const XT = {
+  tr:{ btn:'TV’de göster', title:'TV’de çalış', s:['Samsung veya LG televizyonunda internet tarayıcısını aç.','Kumandayla şu adresi yaz:','Televizyonda bölgeni ve aletini seç, başlat.'], own:'TV kendi başına çalışır. Telefonuna arama gelse de antrenman televizyonda devam eder.', find:'TV’yi ara', wait:'TV aranıyor...', cast:'Google TV veya Chromecast için. Telefon ve TV aynı Wi-Fi’de olmalı. Arayınca Google’a bağlanılır.', sent:'Antrenman TV’de başladı. Telefonunu bırakabilirsin.', fail:'TV bulunamadı. Aynı Wi-Fi’de olduğunuzdan emin ol veya yukarıdaki yolu kullan.', close:'Kapat', start:'Başlat', n:'hareket', hint:'Kumandanın oklarıyla gez, OK ile seç.', area:'Bölge', idle:'Telefonundan bir antrenman gönder.' },
+  de:{ btn:'Auf dem TV zeigen', title:'Am TV trainieren', s:['Öffne den Internetbrowser auf deinem Samsung- oder LG-Fernseher.','Gib mit der Fernbedienung diese Adresse ein:','Wähle am Fernseher Bereich und Gerät und starte.'], own:'Der Fernseher läuft eigenständig. Auch bei einem Anruf geht das Training dort weiter.', find:'TV suchen', wait:'TV wird gesucht...', cast:'Für Google TV oder Chromecast. Handy und TV müssen im selben WLAN sein. Beim Suchen wird eine Verbindung zu Google aufgebaut.', sent:'Das Training läuft auf dem TV. Du kannst das Handy weglegen.', fail:'Kein TV gefunden. Prüfe das WLAN oder nutze den Weg oben.', close:'Schließen', start:'Starten', n:'Übungen', hint:'Mit den Pfeiltasten bewegen, mit OK wählen.', area:'Bereich', idle:'Sende ein Training von deinem Handy.' },
+  en:{ btn:'Show on TV', title:'Train on your TV', s:['Open the web browser on your Samsung or LG TV.','Type this address with the remote:','Pick your area and equipment on the TV and start.'], own:'The TV runs on its own. If your phone rings, the workout keeps going on the TV.', find:'Find TV', wait:'Looking for a TV...', cast:'For Google TV or Chromecast. Phone and TV must be on the same Wi-Fi. Searching connects to Google.', sent:'The workout is running on the TV. You can put your phone down.', fail:'No TV found. Check the Wi-Fi or use the way above.', close:'Close', start:'Start', n:'moves', hint:'Move with the arrow keys, choose with OK.', area:'Area', idle:'Send a workout from your phone.' },
+  ru:{ btn:'Показать на ТВ', title:'Тренировка на ТВ', s:['Открой браузер на телевизоре Samsung или LG.','Введи пультом этот адрес:','Выбери на телевизоре зону и снаряд и начни.'], own:'Телевизор работает сам. Даже если зазвонит телефон, тренировка на ТВ продолжится.', find:'Найти ТВ', wait:'Ищу телевизор...', cast:'Для Google TV или Chromecast. Телефон и ТВ должны быть в одной сети Wi-Fi. При поиске устанавливается связь с Google.', sent:'Тренировка идёт на ТВ. Телефон можно отложить.', fail:'Телевизор не найден. Проверь Wi-Fi или используй способ выше.', close:'Закрыть', start:'Начать', n:'упр.', hint:'Стрелки для перехода, OK для выбора.', area:'Зона', idle:'Отправь тренировку с телефона.' },
+  fr:{ btn:'Afficher sur la TV', title:'S’entraîner sur la TV', s:['Ouvre le navigateur internet de ta TV Samsung ou LG.','Saisis cette adresse avec la télécommande :','Choisis la zone et le matériel sur la TV, puis lance.'], own:'La TV fonctionne toute seule. Même si ton téléphone sonne, la séance continue.', find:'Chercher la TV', wait:'Recherche de la TV...', cast:'Pour Google TV ou Chromecast. Téléphone et TV doivent être sur le même Wi-Fi. La recherche ouvre une connexion à Google.', sent:'La séance tourne sur la TV. Tu peux poser ton téléphone.', fail:'Aucune TV trouvée. Vérifie le Wi-Fi ou utilise la méthode ci-dessus.', close:'Fermer', start:'Lancer', n:'exercices', hint:'Flèches pour naviguer, OK pour choisir.', area:'Zone', idle:'Envoie une séance depuis ton téléphone.' }
+};
+const tvBtn = () => TV ? '' : `<button type="button" class="btn btn-ghost tvgo">${TVI} ${XT[L()].btn}</button>`;
+const TVI = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="margin-right:8px"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>';
+function bindTv(root, list){ root.querySelectorAll('.tvgo').forEach(b => b.addEventListener('click', () => openTv(list))); }
+
+// Google's script is loaded only after a tap on the TV button, and only if casting is set up.
+let castReady = null;
+function loadCast(){
+  if (!castReady) castReady = new Promise((ok, no) => {
+    window.__onGCastApiAvailable = yes => {
+      if (!yes) return no();
+      cast.framework.CastContext.getInstance().setOptions({ receiverApplicationId: CAST_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+      ok();
+    };
+    const s = document.createElement('script');
+    s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1'; s.onerror = no;
+    document.head.appendChild(s);
+  });
+  return castReady;
+}
+function openTv(list){
+  stopVoice();
+  const t = XT[L()], d = document.createElement('div'), from = document.activeElement;
+  d.className = 'sheet';
+  d.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="tvh"><h2 id="tvh">${t.title}</h2>
+    <ol class="how"><li>${t.s[0]}</li><li>${t.s[1]} <strong class="addr">laufglut.de</strong></li><li>${t.s[2]}</li></ol><p style="margin:12px 0">${t.own}</p>
+    ${CAST_ID ? `<button type="button" class="btn btn-secondary" id="tvfind">${t.find}</button><p class="muted" id="tvmsg" role="status" style="margin-top:10px">${t.cast}</p>` : ''}
+    <button type="button" class="btn btn-ghost" id="tvclose">${t.close}</button></div>`;
+  document.body.appendChild(d);
+  const close = () => { d.remove(); document.removeEventListener('keydown', esc); if (from && from.isConnected) from.focus(); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc);
+  d.addEventListener('click', e => { if (e.target === d) close(); });
+  $('#tvclose').addEventListener('click', close); $('#tvclose').focus();
+  if (!CAST_ID) return;
+  const b = $('#tvfind'), msg = x => { if (d.isConnected) $('#tvmsg').textContent = x; };
+  b.disabled = true;
+  loadCast().then(() => { b.disabled = false; }, () => { b.remove(); msg(t.fail); });
+  b.addEventListener('click', async () => {
+    msg(t.wait);
+    try {
+      const c = cast.framework.CastContext.getInstance();
+      if (!c.getCurrentSession()) await c.requestSession();
+      await c.getCurrentSession().sendMessage(CAST_NS, { moves: list.map(m => m.id), lang: vlang });
+      stopTimer(); msg(t.sent);
+    } catch (e){ msg(e === 'cancel' ? t.cast : t.fail); }
+  });
+}
+
+function renderTv(){
+  stopTimer();
+  const l = L(), t = XT[l], names = area || tool ? pickMoves() : { list: BASIC, miss: false };
+  view.innerHTML = `<div class="tvhome"><div class="tvmap"><div class="brand">Laufglut</div>${bodySvg()}
+      <div class="langs flip"><button type="button" data-s="front" aria-pressed="${side === 'front'}">${BT[l].front}</button><button type="button" data-s="back" aria-pressed="${side === 'back'}">${BT[l].back}</button></div></div>
+    <div class="tvside"><h2>${BT[l].ask}</h2><div class="chips">${AREAS.map(a => `<button type="button" data-a="${a.id}" aria-pressed="${a.id === area}">${a.n[l]}</button>`).join('')}</div>
+      ${toolRow()}
+      <p class="tvlist">${names.miss ? `<span class="warn">${TT[l].no(curTool().n[l], AREAS.find(a => a.id === area).n[l])}</span> ` : ''}${names.list.map(m => m.n[l]).join(' · ')}</p>
+      <button type="button" class="btn btn-primary" id="tvstart">${t.start} · ${names.list.length} ${t.n}</button><p class="muted">${t.hint} ${MT[l].safe}</p></div></div>`;
+  view.querySelector('.tvhome').before(langRow(() => tvAgain(() => {})));
+  view.querySelectorAll('.body .mus').forEach(g => g.classList.toggle('on', g.dataset.a === area));
+  view.querySelectorAll('.body .mus, .chips [data-a]').forEach(b => b.addEventListener('click', () => tvAgain(() => {
+    area = b.dataset.a === area ? null : b.dataset.a;
+    if (area && !(side === 'front' ? FRONT : BACK)[area]) side = side === 'front' ? 'back' : 'front';
+  })));
+  view.querySelectorAll('.flip button').forEach(b => b.addEventListener('click', () => tvAgain(() => { side = b.dataset.s; })));
+  bindTools(() => tvAgain(() => {}));
+  $('#tvstart').addEventListener('click', () => {
+    const e = document.documentElement, full = e.requestFullscreen || e.webkitRequestFullscreen;
+    if (full && !document.fullscreenElement) try { const p = full.call(e); if (p && p.catch) p.catch(() => {}); } catch(x){}
+    startTimer(names.list);
+  });
+}
+// Redraw, but keep the remote's focus on the same button.
+function tvAgain(change){
+  const f = document.activeElement, k = f && ['a', 't', 's'].find(x => f.dataset && f.dataset[x] !== undefined), v = k && f.dataset[k], lang = f && f.lang;
+  change(); renderTv();
+  const n = k ? view.querySelector(`button[data-${k}="${v}"]`) : lang ? view.querySelector(`button[lang="${vlang}"]`) : null;
+  (n || $('#tvstart')).focus();
+}
+// Arrow keys jump to the nearest button in that direction.
+function tvKeys(e){
+  const dir = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] }[e.key] || { 37:[-1,0], 39:[1,0], 38:[0,-1], 40:[0,1] }[e.keyCode];
+  if (!dir){
+    if (tick && (e.keyCode === 10009 || e.keyCode === 461 || e.key === 'Escape')){ e.preventDefault(); renderTv(); $('#tvstart').focus(); }
+    return;
+  }
+  const all = Array.from(view.querySelectorAll('button')), cur = document.activeElement;
+  e.preventDefault();
+  if (!all.includes(cur)){ if (all.length) (view.querySelector('#tvstart') || all[0]).focus(); return; }
+  const c = r => [r.left + r.width / 2, r.top + r.height / 2], a = cur.getBoundingClientRect(), p = c(a);
+  let best = null, min = 1e9;
+  all.forEach(b => {
+    if (b === cur) return;
+    const r = b.getBoundingClientRect(), q = c(r), dx = q[0] - p[0], dy = q[1] - p[1], go = dx * dir[0] + dy * dir[1];
+    if (go < 8 || (dir[0] && (r.bottom <= a.top + 4 || r.top >= a.bottom - 4)) || (dir[1] && r.bottom > a.top + 4 && r.top < a.bottom - 4)) return;
+    const s = go * (dir[1] ? 3 : 1) + Math.abs(dir[0] ? dy : dx);
+    if (s < min){ min = s; best = b; }
+  });
+  if (best){ best.focus(); if (best.scrollIntoView) best.scrollIntoView({ block:'nearest' }); }
+}
+function startTv(){
+  document.body.classList.add('tv');
+  document.documentElement.lang = L();
+  document.addEventListener('keydown', tvKeys);
+  renderTv(); $('#tvstart').focus();
+  if (!onCast) return;
+  // Chromecast / Google TV: wait for the workout sent by the phone. It goes on if the phone disconnects.
+  view.innerHTML = `<div class="loading"><div class="brand">Laufglut</div><h2 style="margin-top:3vh">${XT[L()].idle}</h2></div>`;
+  const s = document.createElement('script');
+  s.src = 'https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js';
+  s.onload = () => {
+    const c = cast.framework.CastReceiverContext.getInstance();
+    c.addCustomMessageListener(CAST_NS, e => {
+      const list = (e.data.moves || []).map(moveById).filter(Boolean).slice(0, 12);
+      if (VT[e.data.lang]) vlang = e.data.lang;
+      if (list.length) startTimer(list);
+    });
+    c.start({ disableIdleTimeout: true });
+  };
+  document.head.appendChild(s);
 }
 
 function renderMoves(){
   const l = L(), t = MT[l];
   stopVoice();
   view.innerHTML = `<h1>${t.title}</h1>
-    <button class="btn btn-primary" id="circuit" style="flex-direction:column;gap:4px;margin-bottom:16px;color:#0A0A0A">${t.all}<span style="font-size:14px;font-weight:600">${t.sub}</span></button>
+    <button class="btn btn-primary" id="circuit" style="flex-direction:column;gap:4px;margin-bottom:16px;color:#0A0A0A">${t.all}<span style="font-size:14px;font-weight:600">${t.sub}</span></button>${tvBtn()}
     <div class="card">${toolRow().replace('class="tools"', '')}</div><div id="mvlist"></div>
     <p class="muted" style="margin-top:16px;color:#D6D3D1">${t.safe}</p>`;
   view.querySelector('h1').after(langRow(renderMoves));
   $('#circuit').addEventListener('click', () => startTimer(BASIC));
+  bindTv(view, BASIC);
   const list = () => {
     const eq = curTool();
     $('#mvlist').innerHTML = `${eq ? `<p class="warn">${eq.w[l]}</p>` : ''}<div class="grid">${(eq ? toolMoves(eq) : FREE).map(moveCard).join('')}</div>`;
@@ -1190,7 +1323,7 @@ function renderMove(m){
     ${m.yt ? `<div class="vid"><img src="${PICS[m.id]}" alt=""><button type="button"><i></i>${t.video}</button></div>
     <p class="muted" style="margin-bottom:14px;color:#D6D3D1;font-size:13px">${t.by} ${m.by}. ${t.yt}</p>` : ''}
     <h2>${BT[l].mus}</h2><div class="shot">${figure(m.id, m.n[l])}</div>
-    <button class="btn btn-primary" id="one" style="color:#0A0A0A;margin-bottom:14px">${t.start} · ${m.work} ${t.sec}</button>
+    <button class="btn btn-primary" id="one" style="color:#0A0A0A;margin-bottom:14px">${t.start} · ${m.work} ${t.sec}</button>${tvBtn()}
     ${m.tool ? `<p class="warn">${TOOLS.find(x => x.id === m.tool).w[l]}</p>` : ''}<div class="card"><h3>${t.how}</h3><ol class="how">${m.h[l].map(x => `<li>${x}</li>`).join('')}</ol></div>
     <p class="muted">${t.safe}</p>`;
   stopVoice(); runFigures();
@@ -1200,6 +1333,7 @@ function renderMove(m){
     $('.vid').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${m.yt}?autoplay=1&rel=0&playsinline=1" title="${m.n[l]}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   });
   $('#one').addEventListener('click', () => startTimer([m]));
+  bindTv(view, [m]);
 }
 
 let tick = null, wake = null, audio = null;
@@ -1216,19 +1350,20 @@ function beep(f, d = 0.15){
 function startTimer(list){
   stopTimer();
   stopVoice();
-  const l = L(), t = MT[l], back = list.length > 1 ? goBack : () => renderMove(list[0]);
+  const l = L(), t = MT[l], back = TV || list.length > 1 ? goBack : () => renderMove(list[0]);
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch(e){ audio = null; }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (tick) wake = w; else w.release(); }).catch(() => {});
   const steps = [];
   list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 5 }); steps.push({ m, i, s: m.work }); });
   view.innerHTML = `<h1 id="tn"></h1><div class="shot" id="tp"></div><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
-    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button></div><button class="btn btn-ghost" id="tstop">${t.stop}</button>`;
+    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button></div><button class="btn btn-ghost" id="tstop">${t.stop}</button><ol class="how" id="th"></ol>`;
+  if (TV) $('#tpause').focus();
   window.scrollTo(0, 0);
   let k = 0, end = 0, left = 0, paused = false, last = -1;
   function show(){
     const p = steps[k];
     $('#tn').textContent = p.m.n[l] + (list.length > 1 ? '  ' + (p.i + 1) + t.of + list.length : '');
-    $('#tp').innerHTML = figure(p.m.id, p.m.n[l]); runFigures();
+    $('#tp').innerHTML = figure(p.m.id, p.m.n[l]); $('#th').innerHTML = p.m.h[l].map(x => `<li>${x}</li>`).join(''); runFigures();
     $('#tf').textContent = p.rest ? (p.i ? t.rest + ' ' + p.m.n[l] : t.ready) : t.work;
     end = Date.now() + p.s * 1000; last = -1; draw();
   }
@@ -1244,7 +1379,7 @@ function startTimer(list){
     if (++k < steps.length){ show(); return; }
     stopTimer();
     view.innerHTML = `<div class="loading"><h1>${t.done}</h1><button class="btn btn-primary" id="tend" style="color:#0A0A0A">${t.back}</button></div>`;
-    $('#tend').addEventListener('click', goBack);
+    $('#tend').addEventListener('click', goBack); if (TV) $('#tend').focus();
   }
   const run = () => { clearInterval(tick); tick = setInterval(draw, 200); };
   $('#tpause').addEventListener('click', () => {
@@ -1318,7 +1453,7 @@ $('#topMoves').addEventListener('click', () => setTab('moves'));
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
 loadState();
-renderPlan();
+if (TV) startTv(); else renderPlan();
 </script>
 </body>
 </html>
