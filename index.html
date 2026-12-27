@@ -101,7 +101,8 @@ nav button[aria-current="page"]{color:var(--blue)}
 .langs{display:flex;gap:8px;margin-bottom:14px}
 .langs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0A0A0A;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .langs button[aria-pressed="true"]{border-color:var(--blue);color:#FDBA74}
-.five{gap:6px}.five button{min-width:0;padding:0;font-size:clamp(11px,3.4vw,14px)}
+.five{flex-wrap:wrap;gap:6px}.five button{flex:1 0 23%;min-width:0;padding:0;font-size:clamp(11px,3.3vw,14px)}.tv .five{flex-wrap:nowrap}.tv .five button{flex:1}
+.tvtop{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-bottom:12px;border:0;border-radius:14px;background:var(--blue);color:#0A0A0A;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.tvtop:active{transform:scale(.98)}.tvtop:focus-visible{outline:2px solid #FDBA74;outline-offset:3px}
 .mic{display:flex;align-items:center;justify-content:center;width:112px;height:112px;margin:6px auto 12px;border:0;border-radius:50%;background:linear-gradient(135deg,#DC2626,#F97316 55%,#FBBF24);color:#0A0A0A;cursor:pointer}
 .mic svg{width:46px;height:46px}
 .mic:focus-visible,.langs button:focus-visible{outline:2px solid #FDBA74;outline-offset:3px}
@@ -260,6 +261,8 @@ function renderPlan(errorMsg = ''){
       <button class="btn btn-secondary" id="go">${t.go}</button>
     </div>`;
   view.prepend(langRow(renderPlan));
+  view.insertAdjacentHTML('afterbegin', `<button type="button" class="tvtop">${TVI}${XT[L()].btn}</button>`);
+  view.firstElementChild.addEventListener('click', () => openTv(area || tool ? pickMoves().list : BASIC));
   const ta = $('#week');
   ta.value = draft;
   ta.addEventListener('input', () => saveDraft(ta.value));
@@ -356,7 +359,7 @@ const VT = {
 const MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 let vlang = 'en-US', vstate = 'idle', session = 0, rec = null, endSpeech = null;
 try { vlang = localStorage.getItem(LANG_KEY) || ''; } catch(e){ vlang = ''; }
-if (!VT[vlang] && !/^(ru-RU|fr-FR)$/.test(vlang)){ const g = navigator.language.slice(0, 2).toLowerCase(); vlang = { tr:'tr-TR', de:'de-DE', ru:'ru-RU', fr:'fr-FR' }[g] || 'en-US'; }
+if (!VT[vlang] && !/^(ru-RU|fr-FR|uk-UA|it-IT)$/.test(vlang)){ const g = navigator.language.slice(0, 2).toLowerCase(); vlang = { tr:'tr-TR', de:'de-DE', ru:'ru-RU', fr:'fr-FR', uk:'uk-UA', it:'it-IT' }[g] || 'en-US'; }
 
 function setVoice(state, msg){
   vstate = state;
@@ -462,8 +465,12 @@ async function converse(id){
 }
 
 function replyLang(t){
-  if (/[а-яё]/i.test(t)) return 'ru-RU';
+  if (/[іїєґ]/i.test(t)) return 'uk-UA';
+  if (/[а-яё]/i.test(t)) return vlang === 'uk-UA' && !/[ыэъё]/i.test(t) ? 'uk-UA' : 'ru-RU';
   if (/[ığşİ]/.test(t)) return 'tr-TR';
+  const words = t.toLowerCase().split(/[^a-zà-ÿœ]+/), hits = l => words.filter(w => l.includes(w)).length;
+  const it = hits(['che','di','per','sono','puoi','con','della','gli','più','è','e','il','una','come','questo']), fr = hits(['les','des','est','une','pour','avec','tu','et','vous','je','le','la','ton','tes','il','que']);
+  if (it > fr && it > 1) return 'it-IT';
   if (/[œêèçàù]/.test(t) || /\b(les|des|est|une|pour|avec|tu)\b/i.test(t) && !/[ğşı]/.test(t)) return 'fr-FR';
   if (/[äß]/.test(t) || /\b(und|der|die|nicht|du|ist)\b/i.test(t)) return 'de-DE';
   if (/\b(the|and|you|your|is)\b/i.test(t)) return 'en-US';
@@ -1155,7 +1162,7 @@ const LIMIT_MORE = {
 function langRow(redraw){
   const row = document.createElement('div');
   row.className = 'langs five'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Language');
-  [['tr-TR','Türkçe'],['de-DE','Deutsch'],['ru-RU','Русский'],['fr-FR','Français'],['en-US','English']].forEach(([c, t]) => {
+  [['tr-TR','Türkçe'],['de-DE','Deutsch'],['ru-RU','Русский'],['fr-FR','Français'],['en-US','English'],['uk-UA','Українська'],['it-IT','Italiano']].forEach(([c, t]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.lang = c; b.textContent = t; b.setAttribute('aria-pressed', String(c === vlang));
     b.addEventListener('click', () => { vlang = c; try { localStorage.setItem(LANG_KEY, c); } catch(e){} redraw(); if (!TV) paintShell(); });
@@ -1451,6 +1458,93 @@ function setTab(name, render = true){
 
 $('#topMoves').addEventListener('click', () => setTab('moves'));
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+// ---------- Ukrainian and Italian ----------
+Object.assign(VT, {
+  'uk-UA': { idle:'Натисни й говори', listening:'Слухаю...', thinking:'Думаю...', speaking:'Говорю. Натисни, щоб перебити', stop:'Завершити розмову',
+    denied:'Мікрофон заблоковано. Дозволь його в налаштуваннях браузера.', unsupported:'Цей браузер не підтримує голос. Відкрий у Chrome, Edge або Safari чи напиши питання нижче.', nothing:'Я тебе не почув. Натисни й скажи ще раз.',
+    net:'Немає зв’язку з тренером. Спробуй трохи пізніше.', novoice:'На цьому пристрої немає українського голосу. Відповідь можна прочитати.', note:'Твоє мовлення може надсилатися до служби браузера, щоб перетворити його на текст.' },
+  'it-IT': { idle:'Tocca per parlare', listening:'Ti ascolto...', thinking:'Sto pensando...', speaking:'Sto parlando. Tocca per interrompere', stop:'Termina la conversazione',
+    denied:'Il microfono è bloccato. Consentilo nelle impostazioni del browser.', unsupported:'Questo browser non supporta la voce. Usa Chrome, Edge o Safari, oppure scrivi la domanda qui sotto.', nothing:'Non ti ho sentito. Tocca e parla di nuovo.',
+    net:'Il coach non è raggiungibile. Riprova tra poco.', novoice:'Su questo dispositivo non c’è una voce italiana. Puoi leggere la risposta.', note:'La tua voce può essere inviata al servizio vocale del browser per essere trascritta.' }
+});
+Object.assign(HT, {
+  uk:{ tag:'Твій спортивний тренер у кишені', nav:['Головна','Вправи','Історія','Профіль'], coach:'Запитай тренера', none:'Вибери місце на мапі, і тренер відповість про нього. Або просто запитай.', type:'Або напиши питання', ph:'напр. Скільки калорій спалюють 30 підйомів тулуба?', ask:'Запитати', empty:'Спочатку напиши питання.', run:'План бігу', ex:'Приклад', next:'Твоє наступне тренування', dist:'Дистанція', pace:'Темп', rest:'Відпочинок', restx:'Один день після найважчої пробіжки.', week:'Опиши свій тиждень у кількох рядках', weekph:'напр. понеділок 5 км легко, неділя 12 км', go:'Скласти план' },
+  it:{ tag:'Il tuo coach sportivo in tasca', nav:['Home','Esercizi','Cronologia','Account'], coach:'Chiedi al coach', none:'Scegli una zona sulla mappa e il coach risponde su quella. Oppure chiedi e basta.', type:'Oppure scrivi la domanda', ph:'es. Quante calorie bruciano 30 sit-up?', ask:'Chiedi', empty:'Scrivi prima una domanda.', run:'Piano di corsa', ex:'Esempio', next:'Il tuo prossimo allenamento', dist:'Distanza', pace:'Ritmo', rest:'Riposo', restx:'Un giorno di riposo dopo la corsa più dura.', week:'Descrivi la tua settimana in poche righe', weekph:'es. lunedì 5 km facili, domenica 12 km', go:'Crea il mio piano' }
+});
+Object.assign(MT, {
+  uk:{ title:'Вправи', all:'Усі 6 основних поспіль', sub:'Близько 5 хвилин, відпочинок 20 секунд', sec:'секунд', video:'Дивитися відео', back:'‹ Назад', how:'Як виконувати', start:'Запустити таймер', pause:'Пауза', go:'Продовжити', skip:'Пропустити', stop:'Закінчити', ready:'Приготуйся', work:'Почали', rest:'Відпочинок, далі:', done:'Готово! Чудова робота.', of:'/', by:'Відео:', yt:'Під час перегляду встановлюється зв’язок із YouTube. Можлива реклама, відео англійською.', safe:'Зупинися, якщо відчуваєш біль, запаморочення або задишку. Якщо маєш проблеми із серцем чи суглобами, спершу запитай лікаря.' },
+  it:{ title:'Esercizi', all:'I 6 esercizi base di fila', sub:'Circa 5 minuti, 20 secondi di pausa', sec:'secondi', video:'Guarda il video', back:'‹ Indietro', how:'Come si fa', start:'Avvia il timer', pause:'Pausa', go:'Continua', skip:'Salta', stop:'Termina', ready:'Preparati', work:'Via', rest:'Pausa, poi:', done:'Finito! Ottimo lavoro.', of:'/', by:'Video:', yt:'La riproduzione si collega a YouTube. Può esserci pubblicità, il video è in inglese.', safe:'Fermati in caso di dolore, capogiri o fiato corto. Se hai problemi al cuore o alle articolazioni, chiedi prima al medico.' }
+});
+Object.assign(BT, {
+  uk:{ ask:'Що хочеш тренувати?', front:'Спереду', back:'Ззаду', moves:n => 'Вправи: ' + n.toLowerCase(), run:'Зробити їх поспіль', coach:'Запитай тренера', sub:n => 'Тренер знає твій вибір: ' + n.toLowerCase() + '.', q:['Я новачок. Як мені почати?','Скільки днів на тиждень тренуватися?'], think:'Думаю...', all:'Усі вправи', body:'Мапа тіла', mus:'М’язи, що працюють' },
+  it:{ ask:'Cosa vuoi allenare?', front:'Davanti', back:'Dietro', moves:n => 'Esercizi: ' + n.toLowerCase(), run:'Falli di fila', coach:'Chiedi al coach', sub:n => 'Il coach conosce la tua scelta: ' + n.toLowerCase() + '.', q:['Sono alle prime armi. Come inizio?','Quanti giorni a settimana devo allenarmi?'], think:'Sto pensando...', all:'Tutti gli esercizi', body:'Mappa del corpo', mus:'Muscoli al lavoro' }
+});
+Object.assign(TT, {
+  uk:{ q:'Що є вдома?', none:'Без снарядів', no:(t, a) => t + ': немає вправ для «' + a.toLowerCase() + '». Без снарядів:' },
+  it:{ q:'Che attrezzi hai a casa?', none:'Senza attrezzi', no:(t, a) => t + ': nessun esercizio per «' + a.toLowerCase() + '». Senza attrezzi:' }
+});
+Object.assign(XT, {
+  uk:{ btn:'Показати на ТВ', title:'Тренування на ТВ', s:['Відкрий браузер на телевізорі Samsung або LG.','Введи пультом цю адресу:','Вибери на телевізорі зону та снаряд і почни.'], own:'Телевізор працює сам. Навіть якщо задзвонить телефон, тренування на ТВ триває.', find:'Знайти ТВ', wait:'Шукаю телевізор...', cast:'Для Google TV або Chromecast. Телефон і ТВ мають бути в одній мережі Wi-Fi. Під час пошуку встановлюється зв’язок із Google.', sent:'Тренування йде на ТВ. Телефон можна відкласти.', fail:'Телевізор не знайдено. Перевір Wi-Fi або скористайся способом вище.', close:'Закрити', start:'Почати', n:'вправ', hint:'Стрілки для переходу, OK для вибору.', area:'Зона', idle:'Надішли тренування з телефона.' },
+  it:{ btn:'Mostra sulla TV', title:'Allenati sulla TV', s:['Apri il browser internet sulla tua TV Samsung o LG.','Scrivi questo indirizzo con il telecomando:','Scegli zona e attrezzo sulla TV e avvia.'], own:'La TV funziona da sola. Anche se il telefono squilla, l’allenamento continua.', find:'Cerca la TV', wait:'Cerco la TV...', cast:'Per Google TV o Chromecast. Telefono e TV devono essere sulla stessa rete Wi-Fi. La ricerca si collega a Google.', sent:'L’allenamento è partito sulla TV. Puoi posare il telefono.', fail:'Nessuna TV trovata. Controlla il Wi-Fi o usa il metodo qui sopra.', close:'Chiudi', start:'Avvia', n:'esercizi', hint:'Frecce per muoverti, OK per scegliere.', area:'Zona', idle:'Invia un allenamento dal telefono.' }
+});
+Object.assign(LIMIT_MORE, {
+  uk:['Твої питання на сьогодні закінчилися. Завтра я знову тут. Вправи можна робити далі.','Тренер зараз дуже зайнятий. Спробуй трохи пізніше.'],
+  it:['Hai usato tutte le domande di oggi. Domani sono di nuovo qui. Puoi continuare con gli esercizi.','Il coach è molto occupato. Riprova più tardi.']
+});
+const AREA_UI = { shoulders:['Плечі','Spalle'], chest:['Груди','Petto'], arms:['Руки','Braccia'], abs:['Прес','Addominali'], back:['Спина','Schiena'], lowerback:['Поперек','Zona lombare'], glutes:['Сідниці','Glutei'], thighs:['Ноги','Gambe'], calves:['Литки','Polpacci'] };
+AREAS.forEach(a => { [a.n.uk, a.n.it] = AREA_UI[a.id]; });
+const TOOL_UI = {
+  band:['Еспандер-стрічка','Спершу перевір стрічку. Якщо є надриви, не використовуй.','Elastico','Controlla prima l’elastico. Non usarlo se è rovinato.'],
+  loop:['Міні-стрічка','Почни з легкої стрічки. Вона має бути вище коліна, а не на ньому.','Mini band','Inizia con una banda leggera. Mettila sopra il ginocchio, non sul ginocchio.'],
+  db:['Гантелі','Почни з малої ваги. Якщо техніка погіршується, візьми менше.','Manubri','Inizia leggero. Se il movimento peggiora, usa meno peso.'],
+  ball:['Фітбол','Займайся на неслизькій підлозі біля стіни.','Palla fitness','Allenati su un pavimento antiscivolo, vicino a un muro.'],
+  mat:['Килимок','Килимок не має ковзати. Він береже спину й коліна.','Tappetino','Il tappetino non deve scivolare. Protegge schiena e ginocchia.'],
+  rope:['Скакалка','Звільни місце навколо й взуй кросівки.','Corda per saltare','Fai spazio intorno a te e metti scarpe sportive.']
+};
+TOOLS.forEach(t => { [t.n.uk, t.w.uk, t.n.it, t.w.it] = TOOL_UI[t.id]; });
+// uk name, uk steps, it name, it steps
+const MOVE_UI = {
+  squat:['Присідання',['Постав ноги на ширині плечей.','Відведи таз назад, ніби сідаєш на стілець.','П’яти на підлозі, спина рівна.','Підведися, відштовхуючись п’ятами.'],'Squat',['Piedi alla larghezza delle spalle.','Porta il bacino indietro come per sederti.','Talloni a terra, schiena dritta.','Risali spingendo sui talloni.']],
+  push:['Віджимання',['Постав руки трохи ширше плечей.','Тримай тіло рівним від голови до п’ят.','Опускайся, доки груди не будуть біля підлоги.','Важко? Постав коліна на підлогу.'],'Piegamenti',['Mani un po’ più larghe delle spalle.','Corpo dritto dalla testa ai talloni.','Scendi finché il petto è vicino al pavimento.','Troppo difficile? Appoggia le ginocchia.']],
+  situp:['Підйом тулуба',['Ляж на спину, зігни коліна.','Схрести руки на грудях.','Напруж прес і повільно піднімися.','Не тягни шию, опускайся повільно.'],'Sit-up',['Sdraiati sulla schiena, ginocchia piegate.','Incrocia le braccia sul petto.','Contrai gli addominali e sali lentamente.','Non tirare il collo, scendi lentamente.']],
+  plank:['Планка',['Лікті під плечима.','Тримай тіло рівним.','Напруж прес і сідниці.','Якщо поперек провисає, зупинися й відпочинь.'],'Plank',['Gomiti sotto le spalle.','Tieni il corpo dritto.','Contrai addominali e glutei.','Se la schiena cede, fermati e riposa.']],
+  lunge:['Випади',['Зроби довгий крок уперед.','Зігни обидва коліна й опустися.','Тримай тулуб рівно.','Відштовхнися передньою п’ятою й зміни ногу.'],'Affondo',['Fai un passo lungo in avanti.','Piega entrambe le ginocchia e scendi.','Tieni il busto dritto.','Spingi sul tallone davanti e cambia gamba.']],
+  burpee:['Берпі',['Присядь, постав руки на підлогу.','Відкинь ноги назад у планку.','Поверни ноги назад до рук.','Підстрибни й м’яко приземлися.','Важко? Роби кроками, без стрибка.'],'Burpee',['Accovacciati e metti le mani a terra.','Porta i piedi indietro in plank.','Riporta i piedi vicino alle mani.','Salta e atterra morbido.','Troppo difficile? Fai dei passi senza saltare.']],
+  bridge:['Сідничний місток',['Ляж на спину, зігни коліна.','Стопи на підлозі на ширині таза.','Напруж сідниці й підніми таз.','Коли плечі й коліна на одній лінії, затримайся й повільно опустися.'],'Ponte per i glutei',['Sdraiati sulla schiena, ginocchia piegate.','Piedi a terra alla larghezza del bacino.','Contrai i glutei e solleva il bacino.','Quando spalle e ginocchia sono in linea, fermati un attimo e scendi lentamente.']],
+  superman:['Супермен',['Ляж на живіт, витягни руки вперед.','Трохи підніми руки, груди й ноги.','Дивися в підлогу, шия рівна.','Тримай дві секунди й повільно опустися. Якщо болить поперек, зупинися.'],'Superman',['Sdraiati a pancia in giù, braccia tese in avanti.','Solleva un po’ braccia, petto e gambe.','Guarda il pavimento, collo dritto.','Tieni due secondi e scendi lentamente. Fermati se la schiena fa male.']],
+  side:['Бічна планка',['Ляж на бік, лікоть під плечем.','Підніми таз, тіло рівне.','Не давай тазу опускатися.','На половині зміни бік. Важко? Постав нижнє коліно на підлогу.'],'Plank laterale',['Sdraiati su un fianco, gomito sotto la spalla.','Solleva il bacino, corpo dritto.','Non far scendere il bacino.','Cambia lato a metà. Troppo difficile? Appoggia il ginocchio in basso.']],
+  dips:['Віджимання від стільця',['Візьми міцний стілець і притули до стіни, щоб не ковзав.','Постав руки на край біля таза.','Винеси таз уперед, зігни лікті назад і опустися.','Не опускайся надто низько, піднімися на руках. Якщо болить плече, зупинися.'],'Dip sulla sedia',['Usa una sedia robusta contro il muro, così non scivola.','Mani sul bordo, accanto ai fianchi.','Porta il bacino avanti, piega i gomiti indietro e scendi.','Non scendere troppo, risali con le braccia. Fermati se la spalla fa male.']],
+  pike:['Віджимання кутом',['З упору лежачи підніми таз угору.','Тіло схоже на перевернуту літеру V.','Зігни лікті й повільно наблизь голову до підлоги.','Піднімися на руках. Важко? Опускайся менше.'],'Pike push-up',['Dalla posizione di piegamento alza il bacino.','Il corpo forma una V rovesciata.','Piega i gomiti e avvicina lentamente la testa al pavimento.','Risali con le braccia. Troppo difficile? Scendi meno.']],
+  calf:['Підйом на носки',['Стій рівно, притримуйся за стіну.','Підніми п’яти й стань на носки.','Затримайся вгорі на секунду.','Повільно опусти п’яти.'],'Sollevamento polpacci',['Stai dritto, tocca il muro per l’equilibrio.','Alza i talloni e sali sulle punte.','Resta su un secondo.','Abbassa lentamente i talloni.']],
+  bandrow:['Тяга стрічки до пояса',['Сядь на підлогу, витягни ноги.','Обведи стрічку навколо стоп і міцно тримай.','Спина рівна, тягни лікті назад.','Повільно поверни руки вперед.'],'Rematore con elastico',['Siediti a terra con le gambe distese.','Passa l’elastico intorno ai piedi e tienilo forte.','Schiena dritta, tira i gomiti indietro.','Torna avanti lentamente.']],
+  bandcurl:['Згинання рук зі стрічкою',['Стань двома ногами на середину стрічки.','Візьми кінці, долоні вперед.','Лікті притиснуті, підніми кисті вгору.','Повільно опусти, не розгойдуйся.'],'Curl con elastico',['Sali con i due piedi al centro dell’elastico.','Tieni le estremità, palmi in avanti.','Gomiti vicini al corpo, porta su le mani.','Scendi lentamente senza oscillare.']],
+  bandpress:['Жим стрічки вгору',['Стань двома ногами на середину стрічки.','Підніми кисті до плечей.','Напруж прес і витисни руки вгору.','Повільно опусти. Якщо болить плече, зупинися.'],'Spinta spalle con elastico',['Sali con i due piedi al centro dell’elastico.','Porta le mani all’altezza delle spalle.','Contrai gli addominali e spingi le mani in alto.','Scendi lentamente. Fermati se la spalla fa male.']],
+  bandchest:['Жим стрічки від грудей',['Проведи стрічку за спиною по лопатках.','Тримай кінці на рівні грудей.','Витисни руки вперед.','Повільно повернися, не піднімай плечі.'],'Spinta petto con elastico',['Passa l’elastico dietro la schiena, sulle scapole.','Tieni le estremità all’altezza del petto.','Spingi le mani in avanti.','Torna lentamente, spalle basse.']],
+  bandlift:['Станова тяга зі стрічкою',['Стань на середину стрічки, візьми кінці.','Трохи зігни коліна, відведи таз назад.','Спина рівна, не округлюй її.','Напруж сідниці й випростайся. Якщо болить спина, зупинися.'],'Stacco con elastico',['Sali al centro dell’elastico e tieni le estremità.','Piega un po’ le ginocchia e porta il bacino indietro.','Schiena dritta, non curvarla.','Contrai i glutei e raddrizzati. Fermati se la schiena fa male.']],
+  bandcalf:['Натиск стопою зі стрічкою',['Сядь на підлогу, витягни ноги.','Надінь стрічку на передню частину стоп.','Тягни носки вперед.','Повільно поверни назад.'],'Spinta del piede con elastico',['Siediti a terra con le gambe distese.','Metti l’elastico sull’avampiede.','Spingi le punte in avanti.','Torna indietro lentamente.']],
+  bandsit:['Відхил назад зі стрічкою',['Сядь на підлогу, стрічка навколо стоп, тримай кінці.','Напруж прес, спина рівна.','Повільно трохи відхилися назад.','Повернися силою преса. Якщо болить спина, зупинися.'],'Inclinazione indietro con elastico',['Siediti a terra, elastico intorno ai piedi, tieni le estremità.','Contrai gli addominali, schiena dritta.','Inclinati lentamente un po’ indietro.','Torna su con gli addominali. Fermati se la schiena fa male.']],
+  loopsquat:['Присідання з міні-стрічкою',['Надінь стрічку трохи вище колін.','Постав ноги на ширині плечей.','Відведи таз назад і присядь.','Розводь коліна, не давай їм сходитися.'],'Squat con mini band',['Metti la banda appena sopra le ginocchia.','Piedi alla larghezza delle spalle.','Porta il bacino indietro e scendi.','Spingi le ginocchia in fuori, non farle chiudere.']],
+  loopbridge:['Місток із міні-стрічкою',['Ляж на спину, стрічка вище колін.','Зігни коліна, стопи на підлозі.','Розводь коліна й підніми таз.','Затримайся на секунду й повільно опустися.'],'Ponte con mini band',['Sdraiati sulla schiena, banda sopra le ginocchia.','Piega le ginocchia, piedi a terra.','Spingi le ginocchia in fuori e solleva il bacino.','Tieni un secondo e scendi lentamente.']],
+  loopkick:['Відведення ноги назад зі стрічкою',['Надінь стрічку на щиколотки, тримайся за стіну.','Відведи пряму ногу назад.','Не прогинай поперек, тулуб рівно.','На половині зміни ногу.'],'Slancio indietro con mini band',['Metti la banda alle caviglie e tieniti al muro.','Porta una gamba tesa indietro.','Non inarcare la schiena, resta dritto.','Cambia gamba a metà.']],
+  loopplank:['Планка з міні-стрічкою',['Надінь стрічку на щиколотки.','Стань у планку на ліктях.','Трохи підніми стопу, опусти, зміни ногу.','Таз рівно. Якщо поперек провисає, зупинися.'],'Plank con mini band',['Metti la banda alle caviglie.','Mettiti in plank sui gomiti.','Alza un po’ un piede, abbassalo, cambia.','Bacino fermo. Fermati se la schiena cede.']],
+  looppush:['Віджимання з міні-стрічкою',['Надінь стрічку трохи вище зап’ясть.','Руки на ширині плечей, тримай стрічку натягнутою.','Тіло рівне, опусти груди до підлоги.','Піднімися на руках. Важко? Постав коліна на підлогу.'],'Piegamenti con mini band',['Metti la banda appena sopra i polsi.','Mani alla larghezza delle spalle, banda tesa.','Corpo dritto, avvicina il petto al pavimento.','Risali spingendo. Troppo difficile? Appoggia le ginocchia.']],
+  goblet:['Присідання з гантеллю',['Тримай гантель двома руками біля грудей.','Постав ноги на ширині плечей.','Спина рівна, відведи таз назад і присядь.','Підведися, відштовхуючись п’ятами.'],'Goblet squat',['Tieni il manubrio al petto con due mani.','Piedi alla larghezza delle spalle.','Schiena dritta, bacino indietro e scendi.','Risali spingendo sui talloni.']],
+  dbrow:['Тяга гантелей у нахилі',['Трохи зігни коліна, нахилися з рівною спиною.','Руки вільно вниз.','Тягни лікті назад до таза.','Повільно опусти. Якщо болить спина, зупинися.'],'Rematore con manubri',['Piega un po’ le ginocchia e inclinati con la schiena dritta.','Lascia pendere le braccia.','Tira i gomiti indietro verso i fianchi.','Scendi lentamente. Fermati se la schiena fa male.']],
+  dbpress:['Жим гантелей угору',['Тримай гантелі на рівні плечей.','Напруж прес, не прогинай поперек.','Витисни вгору.','Повільно опусти до плечей. Якщо болить плече, зупинися.'],'Spinta spalle con manubri',['Tieni i manubri all’altezza delle spalle.','Contrai gli addominali, non inarcare la schiena.','Spingi verso l’alto.','Torna lentamente alle spalle. Fermati se la spalla fa male.']],
+  dbcurl:['Згинання рук із гантелями',['Стій рівно, гантелі з боків.','Лікті тримай біля тулуба.','Підніми вагу до плеча.','Повільно опусти, не розгойдуйся.'],'Curl con manubri',['Stai dritto con i manubri lungo i fianchi.','Gomiti vicini al corpo.','Porta il peso verso la spalla.','Scendi lentamente senza oscillare.']],
+  dbfloor:['Жим гантелей лежачи на підлозі',['Ляж на спину, зігни коліна.','Тримай гантелі над грудьми.','Витисни руки вгору.','Повільно опусти, доки лікті не торкнуться підлоги.'],'Spinta a terra con manubri',['Sdraiati sulla schiena, ginocchia piegate.','Tieni i manubri sopra il petto.','Spingi le braccia in alto.','Scendi lentamente finché i gomiti toccano terra.']],
+  dblift:['Румунська тяга з гантелями',['Тримай гантелі перед ногами.','Трохи зігни коліна, відведи таз назад.','Спина рівна, вага близько до ніг.','Напруж сідниці й випростайся. Якщо болить спина, зупинися.'],'Stacco con manubri',['Tieni i manubri davanti alle gambe.','Piega un po’ le ginocchia e porta il bacino indietro.','Schiena dritta, peso vicino alle gambe.','Contrai i glutei e raddrizzati. Fermati se la schiena fa male.']],
+  dbsitup:['Підйом тулуба з гантеллю',['Ляж на спину, зігни коліна.','Тримай легку гантель біля грудей.','Напруж прес і повільно піднімися.','Повільно опустися. Спершу спробуй без ваги.'],'Sit-up con manubrio',['Sdraiati sulla schiena, ginocchia piegate.','Tieni un manubrio leggero sul petto.','Contrai gli addominali e sali lentamente.','Scendi lentamente. Prova prima senza peso.']],
+  dbcalf:['Підйом на носки з гантелями',['Стій рівно, гантелі з боків.','Підніми п’яти, стань на носки.','Затримайся на секунду вгорі.','Повільно опустися, тримай рівновагу.'],'Polpacci con manubri',['Stai dritto con i manubri lungo i fianchi.','Alza i talloni e sali sulle punte.','Resta su un secondo.','Scendi lentamente e mantieni l’equilibrio.']],
+  ballwall:['Присідання з м’ячем біля стіни',['Затисни м’яч між попереком і стіною.','Постав ноги трохи вперед.','Спираючись на м’яч, повільно опустися.','Зупинися на рівні стільця, якщо колінам зручно, і підведися.'],'Squat al muro con palla',['Metti la palla tra la zona lombare e il muro.','Porta i piedi un po’ avanti.','Appoggiato alla palla, scendi lentamente.','Fermati all’altezza di una sedia se le ginocchia stanno bene, poi risali.']],
+  ballbridge:['Місток на м’ячі',['Ляж на спину, п’яти на м’яч.','Притисни руки до підлоги вздовж тіла.','Напруж сідниці, підніми таз, тримай м’яч нерухомо.','Повільно опустися. Якщо болить спина, зупинися.'],'Ponte con palla',['Sdraiati sulla schiena, talloni sulla palla.','Premi le braccia a terra lungo il corpo.','Contrai i glutei, solleva il bacino, tieni ferma la palla.','Scendi lentamente. Fermati se la schiena fa male.']],
+  ballplank:['Планка на м’ячі',['Притули м’яч до стіни, щоб не котився.','Постав передпліччя на м’яч.','Відведи ноги назад, тіло рівне.','Напруж прес. Важко? Постав коліна на підлогу.'],'Plank sulla palla',['Metti la palla contro il muro, così non rotola.','Appoggia gli avambracci sulla palla.','Porta i piedi indietro, corpo dritto.','Contrai gli addominali. Troppo difficile? Appoggia le ginocchia.']],
+  ballback:['Підйом спини на м’ячі',['Ляж животом на м’яч, стопи впри в підлогу.','Руки біля грудей.','Підніми тулуб до прямої лінії.','Не прогинайся далі, повільно опустися. Якщо болить спина, зупинися.'],'Estensione schiena sulla palla',['Pancia sulla palla, piedi ben a terra.','Mani al petto.','Solleva il busto finché il corpo è dritto.','Non andare oltre, scendi lentamente. Fermati se la schiena fa male.']],
+  ropejump:['Стрибки на скакалці',['Тримай ручки на рівні таза.','Крути скакалку кистями, а не руками.','Стрибай низько, вистачить кількох сантиметрів.','М’яко приземляйся на носки. Якщо болять коліна, зупинися.'],'Salto con la corda',['Tieni le impugnature all’altezza dei fianchi.','Gira la corda con i polsi, non con le braccia.','Salta basso, bastano pochi centimetri.','Atterra morbido sull’avampiede. Fermati se le ginocchia fanno male.']],
+  roperun:['Біг зі скакалкою',['Крути скакалку кистями.','Міняй ноги, ніби біжиш на місці.','На кожен оберт переступай однією ногою.','Тулуб рівно, не затримуй дихання.'],'Corsa con la corda',['Gira la corda con i polsi.','Alterna i piedi come se corressi sul posto.','A ogni giro passa la corda con un piede.','Busto dritto e continua a respirare.']]
+};
+MOVES.forEach(m => { [m.n.uk, m.h.uk, m.n.it, m.h.it] = MOVE_UI[m.id]; });
 
 loadState();
 if (TV) startTv(); else renderPlan();
