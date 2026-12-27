@@ -6,7 +6,6 @@
 <title>Laufglut</title>
 <script>if (location.protocol === 'http:' && /(^|\.)laufglut\.de$/.test(location.hostname)) location.replace('https://laufglut.de/' + location.search);</script>
 <meta name="description" content="Laufglut is a mobile-first running coach web app. Type a training week and get a next session plan with distance, pace and rest, a tip, a motivation message, and a history of past plans.">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5/index.css">
 <style>
 :root{--blue:#F97316;--bg:#0A0A0A;--text:#F9FAFB;--success:#16A34A;--error:#DC2626;--muted:#9CA3AF;--card:#161616;--line:#2C2C2C;}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -97,6 +96,7 @@ nav button[aria-current="page"]{color:var(--blue)}
 .tools{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}.fig .solid{fill:#E7E5E4;stroke:#0A0A0A;stroke-width:.8}.fig .line{fill:none;stroke:#FDE68A;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.fig .ball{fill:#3F3A5A;stroke:#A5A0D6;stroke-width:1.5}
 .warn{color:#FDE68A;font-size:14px;line-height:1.45;margin-bottom:12px}
 .eqh{margin:18px 0 10px;color:#FDBA74}
+.stars{display:flex;justify-content:center;margin-bottom:16px}.stars button{border:0;background:none;color:#57504B;font-size:38px;line-height:1;min-width:52px;min-height:52px;cursor:pointer}.stars .on{color:#FBBF24}.stars button:focus-visible{outline:2px solid #FDBA74}#legalnav{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;margin-bottom:8px}#legalnav button{border:0;background:none;color:#D6D3D1;font:inherit;font-size:14px;min-height:44px;padding:0 4px;text-decoration:underline;cursor:pointer}#legalnav button:focus-visible{outline:2px solid #FDBA74}.legal h2{font-size:16px;margin:18px 0 6px}.legal h2:first-child{margin-top:0}.legal p,.legal li{font-size:15px;line-height:1.55;overflow-wrap:anywhere}.legal a{color:#FDBA74}
 .two{display:flex;gap:10px}.two .btn{flex:1}
 .langs{display:flex;gap:8px;margin-bottom:14px}
 .langs button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:#0A0A0A;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -148,7 +148,7 @@ body.tv{background:linear-gradient(120deg,#0A0A0A 30%,#7C2D12 130%);overflow:hid
     <button type="button" class="topbtn" id="topMoves"></button>
   </header>
   <main id="view"></main>
-  <footer class="muted" style="text-align:center;padding:0 20px 96px;font-size:13px">Laufglut is a product of Leggiva.</footer>
+  <footer class="muted" style="text-align:center;padding:0 20px 96px;font-size:13px"><div id="legalnav"></div>Laufglut is a product of Leggiva.</footer>
   <nav>
     <button data-tab="plan" aria-current="page">Plan</button>
     <button data-tab="moves" id="navMoves">Moves</button>
@@ -218,13 +218,14 @@ function makePlan(text, source){
 }
 
 const HT = {
-  tr:{ tag:'Cebindeki spor koçun', nav:['Ana sayfa','Hareketler','Geçmiş','Hesap'], coach:'Koça sor', none:'Haritadan bir yer seç, koç ona göre cevap versin. Ya da doğrudan sor.', type:'Ya da sorunu yaz', ph:'örn. 30 mekik kaç kalori yakar?', ask:'Sor', empty:'Önce bir soru yaz.', run:'Koşu planı', ex:'Örnek', next:'Sıradaki antrenmanın', dist:'Mesafe', pace:'Tempo', rest:'Dinlenme', restx:'En zor koşudan sonra bir gün.', week:'Haftanı birkaç satırla yaz', weekph:'örn. Pazartesi 5 km kolay, Pazar 12 km uzun koşu', go:'Planımı hazırla' },
-  de:{ tag:'Dein Sportcoach für die Tasche', nav:['Start','Übungen','Verlauf','Konto'], coach:'Frag den Coach', none:'Wähle eine Stelle auf der Karte, dann passt der Coach seine Antwort an. Oder frag direkt.', type:'Oder schreib deine Frage', ph:'z. B. Wie viele Kalorien verbrauchen 30 Sit-ups?', ask:'Fragen', empty:'Schreib zuerst eine Frage.', run:'Laufplan', ex:'Beispiel', next:'Deine nächste Einheit', dist:'Distanz', pace:'Tempo', rest:'Pause', restx:'Ein Ruhetag nach dem härtesten Lauf.', week:'Beschreib deine Woche in ein paar Zeilen', weekph:'z. B. Montag 5 km locker, Sonntag 12 km lang', go:'Plan erstellen' },
-  en:{ tag:'Your sports coach in your pocket', nav:['Home','Moves','History','Account'], coach:'Ask your coach', none:'Pick a spot on the map and the coach answers for it. Or just ask.', type:'Or type your question', ph:'e.g. How many calories do 30 sit-ups burn?', ask:'Ask', empty:'Type a question first.', run:'Running plan', ex:'Example only', next:'Your next session', dist:'Distance', pace:'Pace', rest:'Rest', restx:'One rest day after your hardest run.', week:'Type a few lines about your week', weekph:'e.g. Monday 5 km easy, Wednesday intervals, Sunday 12 km long run', go:'Get my plan' }
+  tr:{ tag:'Cebindeki spor koçun', nav:['Ana sayfa','Hareketler','Geçmiş','Hesap'], coach:'Yapay zekâ koçuna sor', none:'Haritadan bir yer seç, koç ona göre cevap versin. Ya da doğrudan sor.', type:'Ya da sorunu yaz', ph:'örn. 30 mekik kaç kalori yakar?', ask:'Sor', empty:'Önce bir soru yaz.', run:'Koşu planı', ex:'Örnek', next:'Sıradaki antrenmanın', dist:'Mesafe', pace:'Tempo', rest:'Dinlenme', restx:'En zor koşudan sonra bir gün.', week:'Haftanı birkaç satırla yaz', weekph:'örn. Pazartesi 5 km kolay, Pazar 12 km uzun koşu', go:'Planımı hazırla' },
+  de:{ tag:'Dein Sportcoach für die Tasche', nav:['Start','Übungen','Verlauf','Konto'], coach:'Frag den KI-Coach', none:'Wähle eine Stelle auf der Karte, dann passt der Coach seine Antwort an. Oder frag direkt.', type:'Oder schreib deine Frage', ph:'z. B. Wie viele Kalorien verbrauchen 30 Sit-ups?', ask:'Fragen', empty:'Schreib zuerst eine Frage.', run:'Laufplan', ex:'Beispiel', next:'Deine nächste Einheit', dist:'Distanz', pace:'Tempo', rest:'Pause', restx:'Ein Ruhetag nach dem härtesten Lauf.', week:'Beschreib deine Woche in ein paar Zeilen', weekph:'z. B. Montag 5 km locker, Sonntag 12 km lang', go:'Plan erstellen' },
+  en:{ tag:'Your sports coach in your pocket', nav:['Home','Moves','History','Account'], coach:'Ask your AI coach', none:'Pick a spot on the map and the coach answers for it. Or just ask.', type:'Or type your question', ph:'e.g. How many calories do 30 sit-ups burn?', ask:'Ask', empty:'Type a question first.', run:'Running plan', ex:'Example only', next:'Your next session', dist:'Distance', pace:'Pace', rest:'Rest', restx:'One rest day after your hardest run.', week:'Type a few lines about your week', weekph:'e.g. Monday 5 km easy, Wednesday intervals, Sunday 12 km long run', go:'Get my plan' }
 };
 function paintShell(){
   const t = HT[L()];
   document.documentElement.lang = L();
+  paintLegal();
   $('#tag').textContent = t.tag; $('#topMoves').textContent = t.nav[1];
   document.querySelectorAll('nav button').forEach((b, i) => { b.textContent = t.nav[i]; });
 }
@@ -268,8 +269,8 @@ function renderPlan(errorMsg = ''){
   ta.addEventListener('input', () => saveDraft(ta.value));
   $('#err').textContent = errorMsg;
   $('#go').addEventListener('click', onTypedSubmit);
-  $('#coachGo').addEventListener('click', askCoach);
-  view.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => quickAsk(b.textContent)));
+  $('#coachGo').addEventListener('click', () => { if (!$('#coachQ').value.trim()) askCoach(); else withConsent(askCoach); });
+  view.querySelectorAll('.quick button').forEach(b => b.addEventListener('click', () => withConsent(() => quickAsk(b.textContent))));
   setupVoice(); bindMap();
 }
 
@@ -395,8 +396,7 @@ function setupVoice(){
     if (vstate === 'thinking') return;
     stopVoice();
     if (!SR){ setVoice('idle', VT[vlang].unsupported); return; }
-    unlockSpeech();
-    converse(session);
+    withConsent(() => { unlockSpeech(); converse(session); });
   });
   setVoice('idle');
 }
@@ -875,8 +875,8 @@ Object.assign(VT, {
     net:'Le coach est injoignable. Réessaie dans un instant.', novoice:'Aucune voix française sur cet appareil. Tu peux lire la réponse.', note:'Ta voix peut être envoyée au service vocal du navigateur pour être transcrite.' }
 });
 Object.assign(HT, {
-  ru:{ tag:'Твой спортивный тренер в кармане', nav:['Главная','Упражнения','История','Профиль'], coach:'Спроси тренера', none:'Выбери место на карте, и тренер ответит о нём. Или просто спроси.', type:'Или напиши вопрос', ph:'напр. Сколько калорий сжигают 30 скручиваний?', ask:'Спросить', empty:'Сначала напиши вопрос.', run:'План бега', ex:'Пример', next:'Твоя следующая тренировка', dist:'Дистанция', pace:'Темп', rest:'Отдых', restx:'Один день после самой тяжёлой пробежки.', week:'Опиши свою неделю в нескольких строках', weekph:'напр. понедельник 5 км легко, воскресенье 12 км', go:'Составить план' },
-  fr:{ tag:'Ton coach sportif dans la poche', nav:['Accueil','Exercices','Historique','Compte'], coach:'Demande au coach', none:'Choisis une zone sur la carte et le coach s’y adapte. Ou pose ta question.', type:'Ou écris ta question', ph:'p. ex. Combien de calories brûlent 30 abdos ?', ask:'Demander', empty:'Écris d’abord une question.', run:'Plan de course', ex:'Exemple', next:'Ta prochaine séance', dist:'Distance', pace:'Allure', rest:'Repos', restx:'Un jour de repos après la course la plus dure.', week:'Décris ta semaine en quelques lignes', weekph:'p. ex. lundi 5 km tranquille, dimanche 12 km', go:'Créer mon plan' }
+  ru:{ tag:'Твой спортивный тренер в кармане', nav:['Главная','Упражнения','История','Профиль'], coach:'Спроси ИИ-тренера', none:'Выбери место на карте, и тренер ответит о нём. Или просто спроси.', type:'Или напиши вопрос', ph:'напр. Сколько калорий сжигают 30 скручиваний?', ask:'Спросить', empty:'Сначала напиши вопрос.', run:'План бега', ex:'Пример', next:'Твоя следующая тренировка', dist:'Дистанция', pace:'Темп', rest:'Отдых', restx:'Один день после самой тяжёлой пробежки.', week:'Опиши свою неделю в нескольких строках', weekph:'напр. понедельник 5 км легко, воскресенье 12 км', go:'Составить план' },
+  fr:{ tag:'Ton coach sportif dans la poche', nav:['Accueil','Exercices','Historique','Compte'], coach:'Demande au coach IA', none:'Choisis une zone sur la carte et le coach s’y adapte. Ou pose ta question.', type:'Ou écris ta question', ph:'p. ex. Combien de calories brûlent 30 abdos ?', ask:'Demander', empty:'Écris d’abord une question.', run:'Plan de course', ex:'Exemple', next:'Ta prochaine séance', dist:'Distance', pace:'Allure', rest:'Repos', restx:'Un jour de repos après la course la plus dure.', week:'Décris ta semaine en quelques lignes', weekph:'p. ex. lundi 5 km tranquille, dimanche 12 km', go:'Créer mon plan' }
 });
 Object.assign(MT, {
   ru:{ title:'Упражнения', all:'Все 6 основных подряд', sub:'Около 5 минут, отдых 20 секунд', sec:'секунд', video:'Смотреть видео', back:'‹ Назад', how:'Как выполнять', start:'Запустить таймер', pause:'Пауза', go:'Продолжить', skip:'Пропустить', stop:'Закончить', ready:'Приготовься', work:'Начали', rest:'Отдых, дальше:', done:'Готово! Отличная работа.', of:'/', by:'Видео:', yt:'При просмотре устанавливается связь с YouTube. Возможна реклама, видео на английском.', safe:'Остановись при боли, головокружении или одышке. При проблемах с сердцем или суставами сначала спроси врача.' },
@@ -1469,8 +1469,8 @@ Object.assign(VT, {
     net:'Il coach non è raggiungibile. Riprova tra poco.', novoice:'Su questo dispositivo non c’è una voce italiana. Puoi leggere la risposta.', note:'La tua voce può essere inviata al servizio vocale del browser per essere trascritta.' }
 });
 Object.assign(HT, {
-  uk:{ tag:'Твій спортивний тренер у кишені', nav:['Головна','Вправи','Історія','Профіль'], coach:'Запитай тренера', none:'Вибери місце на мапі, і тренер відповість про нього. Або просто запитай.', type:'Або напиши питання', ph:'напр. Скільки калорій спалюють 30 підйомів тулуба?', ask:'Запитати', empty:'Спочатку напиши питання.', run:'План бігу', ex:'Приклад', next:'Твоє наступне тренування', dist:'Дистанція', pace:'Темп', rest:'Відпочинок', restx:'Один день після найважчої пробіжки.', week:'Опиши свій тиждень у кількох рядках', weekph:'напр. понеділок 5 км легко, неділя 12 км', go:'Скласти план' },
-  it:{ tag:'Il tuo coach sportivo in tasca', nav:['Home','Esercizi','Cronologia','Account'], coach:'Chiedi al coach', none:'Scegli una zona sulla mappa e il coach risponde su quella. Oppure chiedi e basta.', type:'Oppure scrivi la domanda', ph:'es. Quante calorie bruciano 30 sit-up?', ask:'Chiedi', empty:'Scrivi prima una domanda.', run:'Piano di corsa', ex:'Esempio', next:'Il tuo prossimo allenamento', dist:'Distanza', pace:'Ritmo', rest:'Riposo', restx:'Un giorno di riposo dopo la corsa più dura.', week:'Descrivi la tua settimana in poche righe', weekph:'es. lunedì 5 km facili, domenica 12 km', go:'Crea il mio piano' }
+  uk:{ tag:'Твій спортивний тренер у кишені', nav:['Головна','Вправи','Історія','Профіль'], coach:'Запитай ШІ-тренера', none:'Вибери місце на мапі, і тренер відповість про нього. Або просто запитай.', type:'Або напиши питання', ph:'напр. Скільки калорій спалюють 30 підйомів тулуба?', ask:'Запитати', empty:'Спочатку напиши питання.', run:'План бігу', ex:'Приклад', next:'Твоє наступне тренування', dist:'Дистанція', pace:'Темп', rest:'Відпочинок', restx:'Один день після найважчої пробіжки.', week:'Опиши свій тиждень у кількох рядках', weekph:'напр. понеділок 5 км легко, неділя 12 км', go:'Скласти план' },
+  it:{ tag:'Il tuo coach sportivo in tasca', nav:['Home','Esercizi','Cronologia','Account'], coach:'Chiedi al coach IA', none:'Scegli una zona sulla mappa e il coach risponde su quella. Oppure chiedi e basta.', type:'Oppure scrivi la domanda', ph:'es. Quante calorie bruciano 30 sit-up?', ask:'Chiedi', empty:'Scrivi prima una domanda.', run:'Piano di corsa', ex:'Esempio', next:'Il tuo prossimo allenamento', dist:'Distanza', pace:'Ritmo', rest:'Riposo', restx:'Un giorno di riposo dopo la corsa più dura.', week:'Descrivi la tua settimana in poche righe', weekph:'es. lunedì 5 km facili, domenica 12 km', go:'Crea il mio piano' }
 });
 Object.assign(MT, {
   uk:{ title:'Вправи', all:'Усі 6 основних поспіль', sub:'Близько 5 хвилин, відпочинок 20 секунд', sec:'секунд', video:'Дивитися відео', back:'‹ Назад', how:'Як виконувати', start:'Запустити таймер', pause:'Пауза', go:'Продовжити', skip:'Пропустити', stop:'Закінчити', ready:'Приготуйся', work:'Почали', rest:'Відпочинок, далі:', done:'Готово! Чудова робота.', of:'/', by:'Відео:', yt:'Під час перегляду встановлюється зв’язок із YouTube. Можлива реклама, відео англійською.', safe:'Зупинися, якщо відчуваєш біль, запаморочення або задишку. Якщо маєш проблеми із серцем чи суглобами, спершу запитай лікаря.' },
@@ -1545,6 +1545,115 @@ const MOVE_UI = {
   roperun:['Біг зі скакалкою',['Крути скакалку кистями.','Міняй ноги, ніби біжиш на місці.','На кожен оберт переступай однією ногою.','Тулуб рівно, не затримуй дихання.'],'Corsa con la corda',['Gira la corda con i polsi.','Alterna i piedi come se corressi sul posto.','A ogni giro passa la corda con un piede.','Busto dritto e continua a respirare.']]
 };
 MOVES.forEach(m => { [m.n.uk, m.h.uk, m.n.it, m.h.it] = MOVE_UI[m.id]; });
+
+// ---------- Legal pages ----------
+const OWNER = {"name": "Hakki Gönül", "street": "Braunschweiger Straße 17", "city": "31226 Peine", "email": "kontakt@laufglut.de", "wid": ""}; // wid: USt-IdNr. or Wirtschafts-IdNr., only if there is one
+const LEGAL_DATE = '27.12.2026';
+const LT = {
+  tr:{ nav:['Künye (Impressum)','Gizlilik','Kullanım şartları','Sağlık uyarısı'], de:'Bu metin Almancadır, geçerli olan Almanca metindir.', h:'Yapay zekâ koçu', p:['Koç bir insan değil, yapay zekâdır. Yanlış cevap verebilir ve doktorun yerini tutmaz.','Sorun Cloudflare üzerinden Anthropic’e gönderilir. Veriler AB dışında, örneğin ABD’de de işlenebilir.','Adını, hastalığını veya başka özel bilgilerini yazma. Yazarsan bunların da işlenmesini kabul etmiş olursun.'], yes:'Kabul ediyorum', no:'Hayır, koçu kullanma', more:'Gizlilik metnini oku', undo:'Koç onayını geri al', undone:'Onay geri alındı. Koç yeniden sorar.' },
+  de:{ nav:['Impressum','Datenschutz','Nutzungsbedingungen','Gesundheitshinweis'], de:'', h:'KI-Coach', p:['Der Coach ist kein Mensch, sondern eine künstliche Intelligenz. Er kann sich irren und ersetzt keinen Arzt.','Deine Frage wird über Cloudflare an Anthropic gesendet. Dabei können Daten auch außerhalb der EU verarbeitet werden, zum Beispiel in den USA.','Gib keine Namen, Krankheiten oder andere private Angaben ein. Tust du es doch, willigst du auch in deren Verarbeitung ein.'], yes:'Ich willige ein', no:'Nein, ohne Coach', more:'Datenschutzerklärung lesen', undo:'Einwilligung zum Coach widerrufen', undone:'Widerrufen. Der Coach fragt beim nächsten Mal erneut.' },
+  en:{ nav:['Legal notice','Privacy','Terms of use','Health notice'], de:'This text is in German. The German version applies.', h:'AI coach', p:['The coach is not a person but an artificial intelligence. It can be wrong and does not replace a doctor.','Your question is sent through Cloudflare to Anthropic. Data may also be processed outside the EU, for example in the USA.','Do not enter names, illnesses or other private details. If you do, you also consent to their processing.'], yes:'I agree', no:'No, without the coach', more:'Read the privacy policy', undo:'Withdraw consent for the coach', undone:'Withdrawn. The coach will ask again.' },
+  ru:{ nav:['Выходные данные (Impressum)','Конфиденциальность','Условия использования','О здоровье'], de:'Текст на немецком языке. Действует немецкая версия.', h:'ИИ-тренер', p:['Тренер не человек, а искусственный интеллект. Он может ошибаться и не заменяет врача.','Твой вопрос отправляется через Cloudflare в Anthropic. Данные могут обрабатываться и за пределами ЕС, например в США.','Не указывай имена, болезни и другие личные данные. Если укажешь, ты соглашаешься и на их обработку.'], yes:'Согласен', no:'Нет, без тренера', more:'Читать о конфиденциальности', undo:'Отозвать согласие на тренера', undone:'Согласие отозвано. Тренер спросит снова.' },
+  fr:{ nav:['Mentions légales','Confidentialité','Conditions d’utilisation','Avis santé'], de:'Ce texte est en allemand. La version allemande fait foi.', h:'Coach IA', p:['Le coach n’est pas une personne mais une intelligence artificielle. Il peut se tromper et ne remplace pas un médecin.','Ta question est envoyée à Anthropic via Cloudflare. Des données peuvent aussi être traitées hors de l’UE, par exemple aux États-Unis.','N’indique ni nom, ni maladie, ni autre information privée. Si tu le fais, tu acceptes aussi leur traitement.'], yes:'J’accepte', no:'Non, sans le coach', more:'Lire la politique de confidentialité', undo:'Retirer mon accord pour le coach', undone:'Accord retiré. Le coach redemandera.' },
+  uk:{ nav:['Вихідні дані (Impressum)','Конфіденційність','Умови користування','Про здоров’я'], de:'Текст німецькою мовою. Чинною є німецька версія.', h:'ШІ-тренер', p:['Тренер не людина, а штучний інтелект. Він може помилятися й не замінює лікаря.','Твоє питання надсилається через Cloudflare до Anthropic. Дані можуть оброблятися і за межами ЄС, наприклад у США.','Не вказуй імен, хвороб та інших особистих даних. Якщо вкажеш, ти погоджуєшся і на їх обробку.'], yes:'Погоджуюся', no:'Ні, без тренера', more:'Читати про конфіденційність', undo:'Відкликати згоду на тренера', undone:'Згоду відкликано. Тренер запитає знову.' },
+  it:{ nav:['Note legali (Impressum)','Privacy','Condizioni d’uso','Avviso salute'], de:'Questo testo è in tedesco. Vale la versione tedesca.', h:'Coach IA', p:['Il coach non è una persona ma un’intelligenza artificiale. Può sbagliare e non sostituisce un medico.','La tua domanda viene inviata ad Anthropic tramite Cloudflare. I dati possono essere trattati anche fuori dall’UE, per esempio negli USA.','Non scrivere nomi, malattie o altri dati privati. Se lo fai, acconsenti anche al loro trattamento.'], yes:'Accetto', no:'No, senza coach', more:'Leggi la privacy', undo:'Revoca il consenso per il coach', undone:'Consenso revocato. Il coach chiederà di nuovo.' }
+};
+const HEALTH = {
+  tr:['Laufglut genel spor bilgisi verir. Tıbbi muayene, teşhis veya tedavi değildir.','Şu durumlarda başlamadan önce doktoruna sor: kalp, tansiyon, eklem veya sırt sorunun varsa, hamileysen, yakın zamanda ameliyat olduysan ya da uzun süredir spor yapmadıysan.','Ağrı, baş dönmesi, göğüste baskı veya nefes darlığı olursa hemen dur. Belirtiler geçmezse veya ağırsa 112’yi ara.','Hareketleri kendi gücüne göre yap. Hafif başla, yeterli yer aç ve sağlam alet kullan.','Kalori değerleri yaklaşıktır. Belirli bir sonuç, kilo kaybı veya kas gelişimi garanti edilmez.','Yapay zekâ koçu yanılabilir. Sağlık soruları için doktora git.'],
+  de:['Laufglut gibt allgemeine Informationen zum Sport. Die App ersetzt keine ärztliche Untersuchung, Diagnose oder Behandlung.','Frag vor dem Training deinen Arzt, wenn du Probleme mit Herz, Blutdruck, Gelenken oder Rücken hast, schwanger bist, vor Kurzem operiert wurdest oder lange keinen Sport gemacht hast.','Hör sofort auf bei Schmerzen, Schwindel, Druck in der Brust oder Atemnot. Halten die Beschwerden an oder sind sie stark, ruf 112 an.','Trainiere nach deinen eigenen Möglichkeiten. Fang leicht an, sorge für genug Platz und benutze nur intakte Geräte.','Kalorienangaben sind Schätzwerte. Ein bestimmtes Ergebnis, eine Gewichtsabnahme oder ein Muskelaufbau wird nicht zugesagt.','Der KI-Coach kann sich irren. Geh mit Gesundheitsfragen zum Arzt.'],
+  en:['Laufglut gives general information about exercise. It does not replace a medical examination, diagnosis or treatment.','Ask your doctor before you start if you have heart, blood pressure, joint or back problems, are pregnant, had surgery recently or have not exercised for a long time.','Stop at once if you feel pain, dizziness, pressure in your chest or short of breath. If it does not pass or is severe, call 112.','Train within your own limits. Start light, make enough space and use only equipment in good condition.','Calorie values are estimates. No particular result, weight loss or muscle gain is promised.','The AI coach can be wrong. See a doctor about health questions.'],
+  ru:['Laufglut даёт общую информацию о спорте. Приложение не заменяет обследование, диагноз или лечение.','Перед началом спроси врача, если у тебя проблемы с сердцем, давлением, суставами или спиной, если ты беременна, недавно перенёс операцию или давно не занимался спортом.','Сразу остановись при боли, головокружении, давлении в груди или одышке. Если не проходит или состояние тяжёлое, звони 112.','Тренируйся по своим силам. Начинай с лёгкого, освободи место и используй только исправные снаряды.','Калории указаны приблизительно. Определённый результат, похудение или рост мышц не гарантируются.','ИИ-тренер может ошибаться. С вопросами о здоровье иди к врачу.'],
+  fr:['Laufglut donne des informations générales sur le sport. L’application ne remplace pas un examen, un diagnostic ou un traitement médical.','Demande l’avis de ton médecin avant de commencer si tu as des problèmes de cœur, de tension, d’articulations ou de dos, si tu es enceinte, si tu as été opéré récemment ou si tu n’as pas fait de sport depuis longtemps.','Arrête tout de suite en cas de douleur, de vertige, d’oppression dans la poitrine ou d’essoufflement. Si cela persiste ou si c’est grave, appelle le 112.','Entraîne-toi selon tes capacités. Commence léger, fais de la place et n’utilise que du matériel en bon état.','Les calories sont des estimations. Aucun résultat, perte de poids ou gain musculaire n’est garanti.','Le coach IA peut se tromper. Pour ta santé, consulte un médecin.'],
+  uk:['Laufglut дає загальну інформацію про спорт. Застосунок не замінює обстеження, діагноз чи лікування.','Перед початком запитай лікаря, якщо маєш проблеми із серцем, тиском, суглобами або спиною, якщо ти вагітна, нещодавно перенесла чи переніс операцію або давно не займаєшся спортом.','Одразу зупинися, якщо відчуваєш біль, запаморочення, тиск у грудях або задишку. Якщо не минає або стан тяжкий, телефонуй 112.','Тренуйся за своїми силами. Починай з легкого, звільни місце й користуйся лише справними снарядами.','Калорії вказано приблизно. Певний результат, схуднення чи ріст м’язів не гарантуються.','ШІ-тренер може помилятися. З питаннями про здоров’я звертайся до лікаря.'],
+  it:['Laufglut offre informazioni generali sullo sport. L’app non sostituisce una visita, una diagnosi o una cura medica.','Chiedi al medico prima di iniziare se hai problemi al cuore, alla pressione, alle articolazioni o alla schiena, se sei incinta, se sei stato operato da poco o se non fai sport da molto tempo.','Fermati subito in caso di dolore, capogiri, pressione al petto o fiato corto. Se non passa o è grave, chiama il 112.','Allenati secondo le tue capacità. Inizia leggero, fai spazio e usa solo attrezzi in buono stato.','Le calorie sono stime. Nessun risultato, perdita di peso o aumento muscolare è garantito.','Il coach IA può sbagliare. Per la salute rivolgiti a un medico.']
+};
+const ownerBlock = () => `<strong>Laufglut</strong><br>Inhaber: ${OWNER.name}<br>${OWNER.street}<br>${OWNER.city}<br>Deutschland`;
+const contact = () => `E-Mail: <a href="mailto:${OWNER.email}">${OWNER.email}</a>`;
+const LEGAL = [
+  () => `<h2>Angaben gemäß § 5 DDG</h2><p>${ownerBlock()}</p>
+    <h2>Kontakt</h2><p>${contact()}<br>Nachrichten auch in der App unter „Schreib uns“</p>
+    ${OWNER.wid ? `<h2>Identifikationsnummer</h2><p>${OWNER.wid}</p>` : ''}
+    <h2>Verantwortlich für den Inhalt</h2><p>${OWNER.name}, Anschrift wie oben</p>
+    <h2>Verbraucherstreitbeilegung</h2><p>Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
+    <h2>Hinweis zu KI</h2><p>Der Coach in dieser App ist ein KI-System. Teile der Texte, Bilder und Übersetzungen wurden mit KI erstellt.</p>`,
+  () => `<h2>1. Verantwortlicher</h2><p>${ownerBlock()}<br>${contact()}</p>
+    <h2>2. Kurz gesagt</h2><p>Laufglut braucht kein Konto. Es gibt keine Werbung, keine Analyse-Dienste und keine Cookies von uns. Daten verlassen dein Gerät nur beim Laden der Seite, wenn du den Coach fragst, die Spracheingabe nutzt oder ein Video startest.</p>
+    <h2>3. Aufruf der Seite (GitHub Pages)</h2><p>Die Seite wird bei GitHub, Inc., USA, gehostet. Beim Aufruf verarbeitet GitHub technische Daten, vor allem deine IP-Adresse, und speichert sie aus Sicherheitsgründen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser Interesse ist eine sichere und stabile Seite. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Mehr dazu: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">Datenschutzerklärung von GitHub</a>.</p>
+    <h2>4. Speicher auf deinem Gerät</h2><p>Die App speichert im Browser: Sprache, gewähltes Gerät, deine Laufpläne und Entwürfe, deine Entscheidung zum Coach und, sobald du den Coach nutzt, eine zufällige Kennung für das Tageslimit. Diese Angaben sind für die gewünschten Funktionen nötig (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Laufpläne löschst du unter „Konto“. Alles löschst du über die Website-Daten deines Browsers.</p>
+    <h2>5. KI-Coach</h2><p>Wenn du den Coach nutzt, werden deine Frage, ein kurzer Ausschnitt des laufenden Gesprächs, gewählter Körperbereich und Gerät, die Sprache und die zufällige Kennung übermittelt.</p>
+    <ul class="how"><li><strong>Cloudflare, Inc., USA</strong>, leitet die Anfrage weiter. Für das Tageslimit speichern wir dort Zähler unter einem Code, der aus deiner IP-Adresse oder der Kennung berechnet wird. Die Zähler werden nach 48 Stunden gelöscht. Die IP-Adresse selbst speichern wir nicht. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch und Kosten).</li>
+    <li><strong>Anthropic Ireland, Limited</strong> erzeugt die Antwort mit einem KI-Modell. Dabei können Daten in den USA verarbeitet werden. Anthropic löscht Eingaben und Antworten nach eigenen Angaben in der Regel innerhalb von 30 Tagen, bei Regelverstößen oder gesetzlichen Pflichten später.</li></ul>
+    <p>Wir selbst speichern deine Fragen und die Antworten nicht. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Gibst du Angaben zu deiner Gesundheit ein, umfasst sie auch diese Daten (Art. 9 Abs. 2 lit. a DSGVO). Bitte gib solche Angaben möglichst nicht ein. Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Du kannst die Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, auch mit der Schaltfläche unten.</p>
+    <h2>6. Spracheingabe und Sprachausgabe</h2><p>Das Mikrofon wird nur nach deinem Tippen und deiner Freigabe genutzt. Die Umwandlung in Text übernimmt der Sprachdienst deines Browsers, zum Beispiel von Google, Apple oder Microsoft. Dabei kann deine Stimme an diesen Anbieter gesendet werden. Wir erhalten nur den Text. Rechtsgrundlage ist deine Einwilligung. Du kannst deine Fragen stattdessen tippen.</p>
+    <h2>7. Videos von YouTube</h2><p>Videos werden erst geladen, wenn du auf „Video ansehen“ tippst. Dann erhält Google Ireland Limited deine IP-Adresse und kann Daten auf deinem Gerät speichern. Daten können auch in den USA verarbeitet werden. Rechtsgrundlage ist deine Einwilligung durch das Antippen (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).</p>
+    <h2>8. Kontakt per E-Mail und „Schreib uns“</h2><p>„Schreib uns“ öffnet nur deine eigene E-Mail-App. Wenn du uns schreibst, nutzen wir deine Angaben, um dir zu antworten (Art. 6 Abs. 1 lit. b oder f DSGVO). Deine E-Mail läuft über unseren Domain-Anbieter united-domains GmbH, Starnberg, und wird an ein Postfach bei Gmail (Google Ireland Limited) weitergeleitet. Dabei können Daten auch in den USA verarbeitet werden. Google stützt das auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Wir löschen sie, wenn sie nicht mehr gebraucht werden und keine gesetzliche Frist gilt.</p>
+    <h2>9. Deine Rechte</h2><p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Eine Einwilligung kannst du jederzeit widerrufen. <strong>Verarbeitungen nach Art. 6 Abs. 1 lit. f DSGVO kannst du aus Gründen deiner besonderen Situation widersprechen.</strong> Schreib uns dafür eine E-Mail. Du kannst dich auch bei einer Aufsichtsbehörde beschweren, zum Beispiel beim Landesbeauftragten für den Datenschutz Niedersachsen, Prinzenstraße 5, 30159 Hannover.</p>
+    <h2>10. Pflicht und automatisierte Entscheidungen</h2><p>Du musst keine Daten angeben. Ohne die technischen Daten kann die Seite nicht geladen werden, ohne Einwilligung funktioniert der Coach nicht. Entscheidungen mit rechtlicher Wirkung trifft die App nicht automatisch.</p>`,
+  () => `<h2>1. Anbieter und Geltung</h2><p>Anbieter von Laufglut ist ${OWNER.name}, ${OWNER.street}, ${OWNER.city}. Diese Bedingungen gelten für die Nutzung der kostenlosen App unter laufglut.de.</p>
+    <h2>2. Leistung</h2><p>Laufglut zeigt Übungen, einen Timer, einfache Laufvorschläge und einen KI-Coach. Der Coach ist auf eine bestimmte Zahl von Fragen pro Tag begrenzt. Ein Anspruch auf ständige Verfügbarkeit besteht nicht. Wir dürfen die kostenlose App ändern oder einstellen.</p>
+    <h2>3. Wer die App nutzen darf</h2><p>Die App richtet sich an Personen ab 16 Jahren. Jüngere dürfen sie nur mit Zustimmung und unter Aufsicht der Eltern nutzen.</p>
+    <h2>4. Gesundheit</h2><p>Die Inhalte sind allgemeine Informationen und keine medizinische Beratung. Beachte den Gesundheitshinweis. Prüfe selbst, ob eine Übung für dich geeignet ist, und sorge für eine sichere Umgebung und intakte Geräte.</p>
+    <h2>5. KI-Coach</h2><p>Antworten werden automatisch von einer KI erzeugt und können falsch oder unvollständig sein. Nicht erlaubt sind rechtswidrige Eingaben, automatisierte Massenanfragen und Versuche, das Tageslimit zu umgehen.</p>
+    <h2>6. Rechte an Inhalten</h2><p>Texte, Bilder und Figuren der App darfst du privat nutzen. Eine gewerbliche Nutzung oder Veröffentlichung braucht unsere Zustimmung. Eingebundene Videos gehören ihren Anbietern.</p>
+    <h2>7. Haftung</h2><p>Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Schäden an Leben, Körper oder Gesundheit und nach dem Produkthaftungsgesetz. Bei einfacher Fahrlässigkeit haften wir sonst nur, wenn eine wesentliche Vertragspflicht verletzt wird, und nur für den vorhersehbaren, typischen Schaden. Wesentlich sind Pflichten, auf deren Einhaltung du vertrauen darfst.</p>
+    <h2>8. Schluss</h2><p>Es gilt deutsches Recht. Zwingende Verbraucherschutzrechte des Landes, in dem du lebst, bleiben bestehen. Ist eine Regel unwirksam, gelten die übrigen weiter.</p>`,
+  () => `<ul class="how">${HEALTH[L()].map(x => `<li>${x}</li>`).join('')}</ul>`
+];
+function renderLegal(i){
+  const t = LT[L()], from = currentTab;
+  stopVoice(); stopTimer(); $('.sheet') && $('.sheet').remove();
+  const ready = OWNER.name && OWNER.street && OWNER.city && OWNER.email;
+  view.innerHTML = `<button type="button" class="back">${MT[L()].back}</button><h1>${t.nav[i]}</h1>${ready || i === 3 ? '' : '<p class="error">ENTWURF: Angaben zum Anbieter fehlen.</p>'}
+    <div class="card legal"${i === 3 ? '' : ' lang="de"'}>${i === 3 || !t.de ? '' : `<p class="muted" lang="${L()}">${t.de}</p>`}${LEGAL[i]()}${i === 3 ? '' : `<p class="muted">Stand: ${LEGAL_DATE}</p>`}</div>
+    ${i === 1 ? `<button type="button" class="btn btn-ghost" id="undo">${t.undo}</button>` : ''}`;
+  $('.back').addEventListener('click', () => { setTab(from); });
+  if (i === 1) $('#undo').addEventListener('click', () => { try { localStorage.removeItem(OK_KEY); localStorage.removeItem('foulx.device.v1'); } catch(e){} coachOk = false; turns = []; $('#undo').textContent = t.undone; });
+  window.scrollTo(0, 0);
+}
+const CT = {"tr": {"title": "Bize yaz", "what": "Ne hakkında yazmak istiyorsun?", "kinds": ["Öneri", "Beğeni", "Şikâyet"], "msg": "Mesajın", "send": "E-posta ile gönder", "info": "Mesajın telefonundaki e-posta uygulamasında açılır. Oradan gönderirsin.", "empty": "Önce bir mesaj yaz.", "alt": "Açılmazsa bu adrese yaz:"}, "de": {"title": "Schreib uns", "what": "Worum geht es?", "kinds": ["Vorschlag", "Lob", "Beschwerde"], "msg": "Deine Nachricht", "send": "Per E-Mail senden", "info": "Deine Nachricht öffnet sich in deiner E-Mail-App. Dort schickst du sie ab.", "empty": "Schreib zuerst eine Nachricht.", "alt": "Falls sich nichts öffnet, schreib an:"}, "en": {"title": "Write to us", "what": "What is it about?", "kinds": ["Suggestion", "Praise", "Complaint"], "msg": "Your message", "send": "Send by email", "info": "Your message opens in your email app. Send it from there.", "empty": "Write a message first.", "alt": "If nothing opens, write to:"}, "ru": {"title": "Написать нам", "what": "О чём хочешь написать?", "kinds": ["Предложение", "Похвала", "Жалоба"], "msg": "Твоё сообщение", "send": "Отправить по почте", "info": "Сообщение откроется в почтовом приложении. Отправь его оттуда.", "empty": "Сначала напиши сообщение.", "alt": "Если ничего не открылось, пиши на:"}, "fr": {"title": "Écris-nous", "what": "De quoi s’agit-il ?", "kinds": ["Suggestion", "Compliment", "Réclamation"], "msg": "Ton message", "send": "Envoyer par e-mail", "info": "Ton message s’ouvre dans ton application e-mail. Envoie-le depuis là.", "empty": "Écris d’abord un message.", "alt": "Si rien ne s’ouvre, écris à :"}, "uk": {"title": "Написати нам", "what": "Про що хочеш написати?", "kinds": ["Пропозиція", "Похвала", "Скарга"], "msg": "Твоє повідомлення", "send": "Надіслати поштою", "info": "Повідомлення відкриється в поштовому застосунку. Надішли його звідти.", "empty": "Спочатку напиши повідомлення.", "alt": "Якщо нічого не відкрилося, пиши на:"}, "it": {"title": "Scrivici", "what": "Di cosa si tratta?", "kinds": ["Suggerimento", "Complimento", "Reclamo"], "msg": "Il tuo messaggio", "send": "Invia per e-mail", "info": "Il messaggio si apre nella tua app e-mail. Invialo da lì.", "empty": "Scrivi prima un messaggio.", "alt": "Se non si apre nulla, scrivi a:"}};
+// Feedback box. It opens the person's own mail app, so nothing is stored by us on the way.
+function renderContact(){
+  const t = CT[L()], from = currentTab;
+  let kind = 0, stars = 0;
+  stopVoice(); stopTimer();
+  view.innerHTML = `<button type="button" class="back">${MT[L()].back}</button><h1>${t.title}</h1><div class="card"><div class="stars" role="group" aria-label="1–5">${[1,2,3,4,5].map(n => `<button type="button" data-n="${n}" aria-label="${n}/5" aria-pressed="false">★</button>`).join('')}</div><h3 id="ckh">${t.what}</h3>
+    <div class="chips" role="group" aria-labelledby="ckh" style="justify-content:flex-start;margin-bottom:16px">${t.kinds.map((k, i) => `<button type="button" data-k="${i}" aria-pressed="${!i}">${k}</button>`).join('')}</div>
+    <label class="label" for="cmsg">${t.msg}</label><textarea id="cmsg" maxlength="1500"></textarea><p class="error" id="cerr" role="alert"></p>
+    <button type="button" class="btn btn-secondary" id="csend">${t.send}</button><p class="muted" style="margin-top:12px">${t.info}</p><p class="muted" style="margin-top:8px">${t.alt} <a href="mailto:${OWNER.email}" style="color:#FDBA74">${OWNER.email}</a></p></div>`;
+  $('.back').addEventListener('click', () => setTab(from));
+  view.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { kind = +b.dataset.k; view.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
+  view.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { stars = +b.dataset.n === stars ? 0 : +b.dataset.n; view.querySelectorAll('[data-n]').forEach(x => { x.classList.toggle('on', +x.dataset.n <= stars); x.setAttribute('aria-pressed', String(+x.dataset.n === stars)); }); }));
+  $('#csend').addEventListener('click', () => {
+    const m = $('#cmsg').value.trim();
+    $('#cerr').textContent = m || stars ? '' : t.empty;
+    if (m || stars) location.href = 'mailto:' + OWNER.email + '?subject=' + encodeURIComponent('Laufglut: ' + t.kinds[kind] + (stars ? ' ' + stars + '/5' : '')) + '&body=' + encodeURIComponent(m);
+  });
+  window.scrollTo(0, 0);
+}
+function paintLegal(){
+  $('#legalnav').innerHTML = LT[L()].nav.map((n, i) => `<button type="button" data-l="${i}">${n}</button>`).join('') + `<button type="button" id="cbox">${CT[L()].title}</button>`;
+  document.querySelectorAll('#legalnav [data-l]').forEach(b => b.addEventListener('click', () => renderLegal(+b.dataset.l)));
+  $('#cbox').addEventListener('click', renderContact);
+}
+
+// Nothing is sent to the coach before the person agrees.
+const OK_KEY = 'foulx.coachok.v1';
+let coachOk = false;
+try { coachOk = localStorage.getItem(OK_KEY) === '1'; } catch(e){}
+function withConsent(go){
+  if (coachOk) return go();
+  const t = LT[L()], d = document.createElement('div');
+  stopVoice();
+  d.className = 'sheet';
+  d.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="okh"><h2 id="okh">${t.h}</h2>${t.p.map(x => `<p style="margin-bottom:10px">${x}</p>`).join('')}
+    <button type="button" class="back" id="okmore" style="text-decoration:underline">${t.more}</button>
+    <button type="button" class="btn btn-secondary" id="okyes" style="margin-top:4px">${t.yes}</button><button type="button" class="btn btn-secondary" id="okno">${t.no}</button></div>`;
+  document.body.appendChild(d);
+  $('#okyes').addEventListener('click', () => { coachOk = true; try { localStorage.setItem(OK_KEY, '1'); } catch(e){} d.remove(); go(); });
+  $('#okno').addEventListener('click', () => d.remove());
+  $('#okmore').addEventListener('click', () => renderLegal(1));
+  $('#okmore').focus();
+}
 
 loadState();
 if (TV) startTv(); else renderPlan();
