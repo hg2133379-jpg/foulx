@@ -142,6 +142,7 @@ body.tv{background:linear-gradient(120deg,#0A0A0A 30%,#7C2D12 130%);overflow:hid
 .two .btn{min-width:0}@media (max-width:379px){.two .btn{padding:0 4px;font-size:14px}.two{gap:8px}.two #tsay{flex-basis:50px!important}}.two #tsay{flex:0 0 60px;padding:0}.tv .two #tsay{flex:0 0 8vw}.tv #tsay svg{width:2.4vw;height:2.4vw}
 .tv #tvphone{margin-top:1.4vh;min-height:7vh;font-size:1.5vw}
 .wtalk{display:flex;align-items:center;gap:14px;margin:16px 0;text-align:left}.wtalk .mic{width:64px;height:64px;margin:0;flex:none}.wtalk .mic svg{width:28px;height:28px}.wtalk p{font-size:14px;line-height:1.4}
+body.work header{display:none}body.work main{padding-top:16px}body.work .wtalk{margin:8px 0 12px}body.work #tn{margin-bottom:0}
 </style>
 </head>
 <body>
@@ -306,12 +307,12 @@ let turns = [];
 function withContext(q, n = 2){
   q = q.slice(0, 600);
   if (!turns.length || !n) return q;
-  const past = turns.slice(-n).map(t => 'User: ' + t.q.slice(0, 80) + '\nCoach: ' + t.a.slice(0, 90)).join('\n');
+  const past = turns.slice(-n).map(t => 'User: ' + t.q.slice(0, 90) + '\nCoach: ' + t.a.slice(0, 140)).join('\n');
   const msg = '[Earlier in this chat]\n' + past + '\n[New message, answer only this, in its language]\n' + q;
   return msg.length <= 1000 ? msg : q;
 }
 // Answers are read aloud, so the coach is asked to talk instead of writing lists.
-const STYLE = '[Style: you talk aloud. Lively, warm coach. At most 60 words, short sentences, no lists, no symbols. Answer the question first, then one or two moves at most. Do not repeat earlier phrases. Mention a doctor only when the user reports pain or illness, and only once. Use a name only if the user gave one. No promises. In Turkish say "doktor", not "hekim".]\n';
+const STYLE = '[Style: you talk aloud. Lively, warm coach. At most 60 words, short sentences, no lists, no symbols. Answer the question first, then one or two moves at most. Beginners hold a plank 20 seconds, never minutes. Do not repeat earlier phrases. Mention a doctor only when the user reports pain or illness, and only once. Use a name only if the user gave one. No promises. In Turkish say "doktor", not "hekim".]\n';
 // A name the person says is kept only while the page is open.
 let callName = '';
 function hearName(q){
@@ -320,8 +321,8 @@ function hearName(q){
 }
 function withInfo(q){
   hearName(q);
-  const info = STYLE + (callName ? '[User name: ' + callName + ']\n' : '') + (workContext() || areaContext());
-  for (const n of [2, 1]){ const full = info + withContext(q, n); if (full.length <= 1000) return full; }
+  const work = workContext(), info = (work ? '' : STYLE) + (callName ? '[User name: ' + callName + ']\n' : '') + (work || areaContext());
+  for (const n of [3, 2, 1]){ const full = info + withContext(q, n); if (full.length <= 1000) return full; }
   return (info + q).slice(0, 1000);
 }
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
@@ -396,7 +397,7 @@ if (!VT[vlang] && !/^(ru-RU|fr-FR|uk-UA|it-IT)$/.test(vlang)){ const g = navigat
 function setVoice(state, msg){
   vstate = state;
   const wm = $('#wmic'), ws = $('#wstat');
-  if (wm){ wm.dataset.state = state; ws.textContent = msg || (state === 'idle' ? VO[L()].hint : VT[vlang][state]); }
+  if (wm){ wm.dataset.state = state; ws.textContent = msg || (state === 'idle' ? VO[L()].hint : state === 'listening' ? VO[L()].live : VT[vlang][state]); }
   const mic = $('#mic'); if (!mic) return;
   mic.dataset.state = state;
   mic.setAttribute('aria-label', VT[vlang][state]);
@@ -447,15 +448,18 @@ function unlockSpeech(){
   speechSynthesis.speak(u);
 }
 
+let heardAt = 0;
 function listen(id){
   return new Promise((resolve, reject) => {
     const r = new SR(); rec = r;
     r.lang = vlang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
     let text = '', bubble = null, err = '';
+    r.onspeechstart = () => { heardAt = Date.now(); };
     r.onresult = e => {
       if (id !== session) return;
       text = [...e.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
       if (!text) return;
+      heardAt = Date.now();
       if (!bubble) bubble = addBubble('me', text); else bubble.textContent = text;
     };
     r.onerror = e => { err = e.error; };
@@ -470,11 +474,11 @@ function listen(id){
 }
 
 async function converse(id){
-  let misses = 0;
+  let misses = 0, next = '';
   while (id === session){
     setVoice('listening');
     let q;
-    try { q = await listen(id); }
+    try { q = next || await listen(id); next = ''; }
     catch (e){
       if (id !== session) return;
       const m = e.message;
@@ -491,9 +495,10 @@ async function converse(id){
     if (id !== session) return;
     addBubble('coach', a);
     setVoice('speaking');
-    const spoken = await speak(a);
+    let spoken = true;
+    next = await duplex(async () => { spoken = await speak(a); }, a, id);
     if (id !== session) return;
-    if (!spoken){ setVoice('idle', VT[vlang].novoice); return; }
+    if (!spoken && !next){ setVoice('idle', VT[vlang].novoice); return; }
   }
 }
 
@@ -535,8 +540,9 @@ async function speak(text, forced){
     if (last >= 0 && chunks[last].length + p.length < 150) chunks[last] += (/[.!?:,]$/.test(chunks[last]) ? ' ' : '. ') + p; else chunks.push(p);
   }
   let ok = false;
+  cutNow = false;
   for (const part of chunks){
-    if (id !== session) return true;
+    if (id !== session || cutNow) return true;
     await new Promise(r => {
       const u = new SpeechSynthesisUtterance(part);
       u.lang = lang; u.rate = 1.15; u.pitch = 1.1; if (voice) u.voice = voice;
@@ -1553,29 +1559,37 @@ function renderMove(m){
 
 // ---------- Spoken commands during a workout ----------
 const VO = {
-  tr:{ on:'Sesli komutlar açık', off:'Sesli komutlar kapalı', first:n => 'Hazır ol. İlk hareket: ' + n + '.', rest:n => 'Şimdi dinlen. Sıradaki hareket: ' + n + '.', go:'Başla!', mid:['Harika gidiyorsun, bırakma!','Yarısı bitti, devam!','Güçlüsün, nefesini tutma!'], ten:'Son on saniye, dayan!', cheer:['Süper iş!','Aferin sana!','İşte bu!'], how:'Nasıl gidiyor?', nx:n => 'Sıradaki hareket: ' + n + '.', last:'Bu son hareket. Az kaldı!', ok:'Tamam.', next:'Tamam, geçiyoruz.', pause:'Tamam, bekliyorum. Hazır olunca devam de.', after:'Bitti! Harika iş çıkardın. Tekrar mı yapalım, yoksa başka bir bölgeye mi geçelim?', which:'Hangi bölge? Mesela karın, bacak ya da sırt.', bye:'Tamam, bugünlük bu kadar. Kendine iyi bak, yine bekliyorum!', pain:'Hemen duralım. Ağrı varken bu hareketi yapma. Otur ve sakin nefes al. Ağrı geçmezse ya da artarsa doktora git. Göğsün ağrıyorsa ya da nefes alamıyorsan hemen 112’yi ara. Tamamen iyi hissedersen başka bir bölge için hafif bir hareket seçebiliriz.', talk:'Koçla konuş', hint:'Dokun ve “sonraki”, “dur”, “devam” de ya da koça bir şey sor.' },
-  de:{ on:'Sprachansagen an', off:'Sprachansagen aus', first:n => 'Mach dich bereit. Erste Übung: ' + n + '.', rest:n => 'Jetzt Pause. Nächste Übung: ' + n + '.', go:'Los!', mid:['Du machst das super, bleib dran!','Die Hälfte ist geschafft, weiter so!','Stark! Atme ruhig weiter!'], ten:'Noch zehn Sekunden, halt durch!', cheer:['Super gemacht!','Klasse!','Genau so!'], how:'Wie läuft es?', nx:n => 'Die nächste Übung ist: ' + n + '.', last:'Das ist die letzte Übung. Gleich geschafft!', ok:'Alles klar.', next:'Alles klar, nächste Übung.', pause:'Okay, ich warte. Sag weiter, wenn du bereit bist.', after:'Geschafft! Starke Leistung. Noch einmal, oder nehmen wir einen anderen Bereich?', which:'Welcher Bereich? Zum Beispiel Bauch, Beine oder Rücken.', bye:'Alles klar, das war es für heute. Pass auf dich auf, bis bald!', pain:'Wir hören sofort auf. Mach diese Übung nicht mit Schmerzen. Setz dich und atme ruhig. Wenn der Schmerz bleibt oder stärker wird, geh zum Arzt. Bei Brustschmerzen oder Atemnot ruf sofort 112 an. Wenn es dir wieder ganz gut geht, können wir eine leichte Übung für einen anderen Bereich wählen.', talk:'Mit dem Coach sprechen', hint:'Tippe und sag „nächste“, „Pause“ oder „weiter“ oder stell dem Coach eine Frage.' },
-  en:{ on:'Voice prompts on', off:'Voice prompts off', first:n => 'Get ready. First move: ' + n + '.', rest:n => 'Now rest. Next move: ' + n + '.', go:'Go!', mid:['You are doing great, keep going!','Halfway there, keep it up!','Strong! Keep breathing!'], ten:'Ten seconds left, hold on!', cheer:['Great job!','Well done!','That is it!'], how:'How is it going?', nx:n => 'The next move is: ' + n + '.', last:'This is the last move. Almost done!', ok:'Okay.', next:'Okay, moving on.', pause:'Okay, I will wait. Say continue when you are ready.', after:'Done! Great work. Shall we go again, or pick another area?', which:'Which area? For example abs, legs or back.', bye:'Okay, that is it for today. Take care, see you soon!', pain:'Let us stop right now. Do not do this move while it hurts. Sit down and breathe calmly. If the pain stays or gets worse, see a doctor. If you have chest pain or trouble breathing, call emergency services at once, 112 in Europe. If you feel completely fine again, we can pick a light move for another area.', talk:'Talk to the coach', hint:'Tap and say “next”, “pause” or “continue”, or ask the coach something.' },
-  ru:{ on:'Голосовые подсказки включены', off:'Голосовые подсказки выключены', first:n => 'Приготовься. Первое упражнение: ' + n + '.', rest:n => 'Теперь отдых. Следующее упражнение: ' + n + '.', go:'Начали!', mid:['Отлично идёшь, не сдавайся!','Половина позади, продолжай!','Сильно! Дыши ровно!'], ten:'Ещё десять секунд, держись!', cheer:['Отличная работа!','Молодец!','Вот так!'], how:'Как ты?', nx:n => 'Следующее упражнение: ' + n + '.', last:'Это последнее упражнение. Почти готово!', ok:'Хорошо.', next:'Хорошо, идём дальше.', pause:'Хорошо, я жду. Скажи «продолжай», когда будешь готов.', after:'Готово! Отличная работа. Повторим или выберем другую зону?', which:'Какая зона? Например, пресс, ноги или спина.', bye:'Хорошо, на сегодня всё. Береги себя, до встречи!', pain:'Сразу останавливаемся. Не делай это упражнение через боль. Сядь и дыши спокойно. Если боль не проходит или усиливается, обратись к врачу. При боли в груди или нехватке воздуха сразу звони 112. Если станет совсем хорошо, выберем лёгкое упражнение для другой зоны.', talk:'Поговорить с тренером', hint:'Нажми и скажи «дальше», «пауза» или «продолжай» или задай тренеру вопрос.' },
-  fr:{ on:'Annonces vocales activées', off:'Annonces vocales désactivées', first:n => 'Prépare-toi. Premier exercice : ' + n + '.', rest:n => 'Maintenant, repos. Exercice suivant : ' + n + '.', go:'C’est parti !', mid:['Tu gères, continue !','Déjà la moitié, on ne lâche rien !','Super ! Respire bien !'], ten:'Encore dix secondes, tiens bon !', cheer:['Beau travail !','Bravo !','C’est ça !'], how:'Comment ça va ?', nx:n => 'L’exercice suivant est : ' + n + '.', last:'C’est le dernier exercice. Tu y es presque !', ok:'D’accord.', next:'D’accord, on passe au suivant.', pause:'D’accord, j’attends. Dis « continue » quand tu veux reprendre.', after:'Terminé ! Très beau travail. On recommence, ou on change de zone ?', which:'Quelle zone ? Par exemple les abdos, les jambes ou le dos.', bye:'D’accord, c’est tout pour aujourd’hui. Prends soin de toi, à bientôt !', pain:'On s’arrête tout de suite. Ne fais pas cet exercice si tu as mal. Assieds-toi et respire calmement. Si la douleur persiste ou augmente, consulte un médecin. En cas de douleur dans la poitrine ou de difficulté à respirer, appelle tout de suite le 112. Quand tu te sens tout à fait bien, on peut choisir un exercice léger pour une autre zone.', talk:'Parler au coach', hint:'Touche et dis « suivant », « pause » ou « continue », ou pose une question au coach.' },
-  uk:{ on:'Голосові підказки ввімкнено', off:'Голосові підказки вимкнено', first:n => 'Приготуйся. Перша вправа: ' + n + '.', rest:n => 'Тепер відпочинок. Наступна вправа: ' + n + '.', go:'Почали!', mid:['Чудово, не здавайся!','Половину зроблено, продовжуй!','Сильно! Дихай рівно!'], ten:'Ще десять секунд, тримайся!', cheer:['Чудова робота!','Молодець!','Саме так!'], how:'Як ти?', nx:n => 'Наступна вправа: ' + n + '.', last:'Це остання вправа. Майже готово!', ok:'Добре.', next:'Добре, йдемо далі.', pause:'Добре, я чекаю. Скажи «продовжуй», коли будеш готовий.', after:'Готово! Чудова робота. Повторимо чи виберемо іншу зону?', which:'Яка зона? Наприклад, прес, ноги або спина.', bye:'Добре, на сьогодні все. Бережи себе, до зустрічі!', pain:'Одразу зупиняємося. Не роби цю вправу через біль. Сядь і дихай спокійно. Якщо біль не минає або посилюється, звернися до лікаря. Якщо болить у грудях або важко дихати, одразу телефонуй 112. Коли стане зовсім добре, виберемо легку вправу для іншої зони.', talk:'Поговорити з тренером', hint:'Натисни й скажи «далі», «пауза» або «продовжуй» чи постав тренеру запитання.' },
-  it:{ on:'Annunci vocali attivi', off:'Annunci vocali disattivati', first:n => 'Preparati. Primo esercizio: ' + n + '.', rest:n => 'Ora riposa. Prossimo esercizio: ' + n + '.', go:'Via!', mid:['Stai andando alla grande, non mollare!','Sei a metà, continua così!','Forte! Continua a respirare!'], ten:'Ancora dieci secondi, resisti!', cheer:['Ottimo lavoro!','Bravissimi!','Così si fa!'], how:'Come va?', nx:n => 'Il prossimo esercizio è: ' + n + '.', last:'Questo è l’ultimo esercizio. Ci sei quasi!', ok:'Va bene.', next:'Va bene, andiamo avanti.', pause:'Va bene, aspetto. Di’ «continua» quando sei a posto.', after:'Finito! Ottimo lavoro. Lo rifacciamo o cambiamo zona?', which:'Quale zona? Per esempio addominali, gambe o schiena.', bye:'Va bene, per oggi basta. Abbi cura di te, a presto!', pain:'Fermiamoci subito. Non fare questo esercizio se hai dolore. Siediti e respira con calma. Se il dolore non passa o peggiora, vai dal medico. In caso di dolore al petto o difficoltà a respirare chiama subito il 112. Quando stai di nuovo bene, possiamo scegliere un esercizio leggero per un’altra zona.', talk:'Parla con il coach', hint:'Tocca e di’ «prossimo», «pausa» o «continua», oppure fai una domanda al coach.' }
+  tr:{ on:'Sesli komutlar açık', off:'Sesli komutlar kapalı', first:n => 'Hazır ol. İlk hareket: ' + n + '.', rest:n => 'Şimdi dinlen. Sıradaki hareket: ' + n + '.', go:'Başla!', mid:['Harika gidiyorsun, bırakma!','Yarısı bitti, devam!','Güçlüsün, nefesini tutma!'], ten:'Son on saniye, dayan!', cheer:['Süper iş!','Aferin sana!','İşte bu!'], how:'Nasıl gidiyor?', nx:n => 'Sıradaki hareket: ' + n + '.', last:'Bu son hareket. Az kaldı!', ok:'Tamam.', next:'Tamam, geçiyoruz.', pause:'Tamam, bekliyorum. Hazır olunca devam de.', after:'Bitti! Harika iş çıkardın. Tekrar mı yapalım, yoksa başka bir bölgeye mi geçelim?', which:'Hangi bölge? Mesela karın, bacak ya da sırt.', bye:'Tamam, bugünlük bu kadar. Kendine iyi bak, yine bekliyorum!', pain:'Hemen duralım. Ağrı varken bu hareketi yapma. Otur ve sakin nefes al. Ağrı geçmezse ya da artarsa doktora git. Göğsün ağrıyorsa ya da nefes alamıyorsan hemen 112’yi ara. Tamamen iyi hissedersen başka bir bölge için hafif bir hareket seçebiliriz.', talk:'Koçla konuş', hint:'Bir kere dokun, antrenman boyunca konuş: “sonraki”, “dur”, “devam” ya da bir soru.', live:'Seni dinliyorum. Rahatça konuş, kapatmak için dokun.' },
+  de:{ on:'Sprachansagen an', off:'Sprachansagen aus', first:n => 'Mach dich bereit. Erste Übung: ' + n + '.', rest:n => 'Jetzt Pause. Nächste Übung: ' + n + '.', go:'Los!', mid:['Du machst das super, bleib dran!','Die Hälfte ist geschafft, weiter so!','Stark! Atme ruhig weiter!'], ten:'Noch zehn Sekunden, halt durch!', cheer:['Super gemacht!','Klasse!','Genau so!'], how:'Wie läuft es?', nx:n => 'Die nächste Übung ist: ' + n + '.', last:'Das ist die letzte Übung. Gleich geschafft!', ok:'Alles klar.', next:'Alles klar, nächste Übung.', pause:'Okay, ich warte. Sag weiter, wenn du bereit bist.', after:'Geschafft! Starke Leistung. Noch einmal, oder nehmen wir einen anderen Bereich?', which:'Welcher Bereich? Zum Beispiel Bauch, Beine oder Rücken.', bye:'Alles klar, das war es für heute. Pass auf dich auf, bis bald!', pain:'Wir hören sofort auf. Mach diese Übung nicht mit Schmerzen. Setz dich und atme ruhig. Wenn der Schmerz bleibt oder stärker wird, geh zum Arzt. Bei Brustschmerzen oder Atemnot ruf sofort 112 an. Wenn es dir wieder ganz gut geht, können wir eine leichte Übung für einen anderen Bereich wählen.', talk:'Mit dem Coach sprechen', hint:'Einmal tippen, dann das ganze Training sprechen: „nächste“, „Pause“, „weiter“ oder eine Frage.', live:'Ich höre dir zu. Sprich einfach, zum Ausschalten tippen.' },
+  en:{ on:'Voice prompts on', off:'Voice prompts off', first:n => 'Get ready. First move: ' + n + '.', rest:n => 'Now rest. Next move: ' + n + '.', go:'Go!', mid:['You are doing great, keep going!','Halfway there, keep it up!','Strong! Keep breathing!'], ten:'Ten seconds left, hold on!', cheer:['Great job!','Well done!','That is it!'], how:'How is it going?', nx:n => 'The next move is: ' + n + '.', last:'This is the last move. Almost done!', ok:'Okay.', next:'Okay, moving on.', pause:'Okay, I will wait. Say continue when you are ready.', after:'Done! Great work. Shall we go again, or pick another area?', which:'Which area? For example abs, legs or back.', bye:'Okay, that is it for today. Take care, see you soon!', pain:'Let us stop right now. Do not do this move while it hurts. Sit down and breathe calmly. If the pain stays or gets worse, see a doctor. If you have chest pain or trouble breathing, call emergency services at once, 112 in Europe. If you feel completely fine again, we can pick a light move for another area.', talk:'Talk to the coach', hint:'Tap once, then talk during the whole workout: “next”, “pause”, “continue” or a question.', live:'I am listening. Just talk, tap to turn off.' },
+  ru:{ on:'Голосовые подсказки включены', off:'Голосовые подсказки выключены', first:n => 'Приготовься. Первое упражнение: ' + n + '.', rest:n => 'Теперь отдых. Следующее упражнение: ' + n + '.', go:'Начали!', mid:['Отлично идёшь, не сдавайся!','Половина позади, продолжай!','Сильно! Дыши ровно!'], ten:'Ещё десять секунд, держись!', cheer:['Отличная работа!','Молодец!','Вот так!'], how:'Как ты?', nx:n => 'Следующее упражнение: ' + n + '.', last:'Это последнее упражнение. Почти готово!', ok:'Хорошо.', next:'Хорошо, идём дальше.', pause:'Хорошо, я жду. Скажи «продолжай», когда будешь готов.', after:'Готово! Отличная работа. Повторим или выберем другую зону?', which:'Какая зона? Например, пресс, ноги или спина.', bye:'Хорошо, на сегодня всё. Береги себя, до встречи!', pain:'Сразу останавливаемся. Не делай это упражнение через боль. Сядь и дыши спокойно. Если боль не проходит или усиливается, обратись к врачу. При боли в груди или нехватке воздуха сразу звони 112. Если станет совсем хорошо, выберем лёгкое упражнение для другой зоны.', talk:'Поговорить с тренером', hint:'Нажми один раз и говори всю тренировку: «дальше», «пауза», «продолжай» или вопрос.', live:'Я слушаю. Просто говори, нажми, чтобы выключить.' },
+  fr:{ on:'Annonces vocales activées', off:'Annonces vocales désactivées', first:n => 'Prépare-toi. Premier exercice : ' + n + '.', rest:n => 'Maintenant, repos. Exercice suivant : ' + n + '.', go:'C’est parti !', mid:['Tu gères, continue !','Déjà la moitié, on ne lâche rien !','Super ! Respire bien !'], ten:'Encore dix secondes, tiens bon !', cheer:['Beau travail !','Bravo !','C’est ça !'], how:'Comment ça va ?', nx:n => 'L’exercice suivant est : ' + n + '.', last:'C’est le dernier exercice. Tu y es presque !', ok:'D’accord.', next:'D’accord, on passe au suivant.', pause:'D’accord, j’attends. Dis « continue » quand tu veux reprendre.', after:'Terminé ! Très beau travail. On recommence, ou on change de zone ?', which:'Quelle zone ? Par exemple les abdos, les jambes ou le dos.', bye:'D’accord, c’est tout pour aujourd’hui. Prends soin de toi, à bientôt !', pain:'On s’arrête tout de suite. Ne fais pas cet exercice si tu as mal. Assieds-toi et respire calmement. Si la douleur persiste ou augmente, consulte un médecin. En cas de douleur dans la poitrine ou de difficulté à respirer, appelle tout de suite le 112. Quand tu te sens tout à fait bien, on peut choisir un exercice léger pour une autre zone.', talk:'Parler au coach', hint:'Touche une fois, puis parle pendant toute la séance : « suivant », « pause », « continue » ou une question.', live:'Je t’écoute. Parle librement, touche pour arrêter.' },
+  uk:{ on:'Голосові підказки ввімкнено', off:'Голосові підказки вимкнено', first:n => 'Приготуйся. Перша вправа: ' + n + '.', rest:n => 'Тепер відпочинок. Наступна вправа: ' + n + '.', go:'Почали!', mid:['Чудово, не здавайся!','Половину зроблено, продовжуй!','Сильно! Дихай рівно!'], ten:'Ще десять секунд, тримайся!', cheer:['Чудова робота!','Молодець!','Саме так!'], how:'Як ти?', nx:n => 'Наступна вправа: ' + n + '.', last:'Це остання вправа. Майже готово!', ok:'Добре.', next:'Добре, йдемо далі.', pause:'Добре, я чекаю. Скажи «продовжуй», коли будеш готовий.', after:'Готово! Чудова робота. Повторимо чи виберемо іншу зону?', which:'Яка зона? Наприклад, прес, ноги або спина.', bye:'Добре, на сьогодні все. Бережи себе, до зустрічі!', pain:'Одразу зупиняємося. Не роби цю вправу через біль. Сядь і дихай спокійно. Якщо біль не минає або посилюється, звернися до лікаря. Якщо болить у грудях або важко дихати, одразу телефонуй 112. Коли стане зовсім добре, виберемо легку вправу для іншої зони.', talk:'Поговорити з тренером', hint:'Натисни один раз і говори все тренування: «далі», «пауза», «продовжуй» або запитання.', live:'Я слухаю. Просто говори, натисни, щоб вимкнути.' },
+  it:{ on:'Annunci vocali attivi', off:'Annunci vocali disattivati', first:n => 'Preparati. Primo esercizio: ' + n + '.', rest:n => 'Ora riposa. Prossimo esercizio: ' + n + '.', go:'Via!', mid:['Stai andando alla grande, non mollare!','Sei a metà, continua così!','Forte! Continua a respirare!'], ten:'Ancora dieci secondi, resisti!', cheer:['Ottimo lavoro!','Bravissimi!','Così si fa!'], how:'Come va?', nx:n => 'Il prossimo esercizio è: ' + n + '.', last:'Questo è l’ultimo esercizio. Ci sei quasi!', ok:'Va bene.', next:'Va bene, andiamo avanti.', pause:'Va bene, aspetto. Di’ «continua» quando sei a posto.', after:'Finito! Ottimo lavoro. Lo rifacciamo o cambiamo zona?', which:'Quale zona? Per esempio addominali, gambe o schiena.', bye:'Va bene, per oggi basta. Abbi cura di te, a presto!', pain:'Fermiamoci subito. Non fare questo esercizio se hai dolore. Siediti e respira con calma. Se il dolore non passa o peggiora, vai dal medico. In caso di dolore al petto o difficoltà a respirare chiama subito il 112. Quando stai di nuovo bene, possiamo scegliere un esercizio leggero per un’altra zona.', talk:'Parla con il coach', hint:'Tocca una volta, poi parla per tutto l’allenamento: «prossimo», «pausa», «continua» o una domanda.', live:'Ti ascolto. Parla pure, tocca per spegnere.' }
 };
 const SAY_KEY = 'foulx.say.v1';
 let sayOn = true, saying = false;
 try { sayOn = localStorage.getItem(SAY_KEY) !== '0'; } catch(e){}
 const canSay = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-function hush(){ if (saying){ saying = false; speechSynthesis.cancel(); } }
+let sayTimer = 0;
+function hush(){ clearTimeout(sayTimer); if (saying){ saying = false; speechSynthesis.cancel(); } }
 // Devices without a voice for the language stay silent; the text and the beeps are always there.
+// Some phones swallow a sentence that starts right after another one was cut off, so there is a short gap.
 function say(text){
   if (!sayOn || !canSay()) return;
   try {
     const all = speechSynthesis.getVoices(), own = all.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(L()));
     if (all.length && !own.length) return;
-    hush();
+    const busy = saying || speechSynthesis.speaking || speechSynthesis.pending;
+    clearTimeout(sayTimer);
+    if (busy) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text), voice = own.find(v => /natural|google|premium|enhanced/i.test(v.name)) || own[0];
     u.lang = vlang; u.rate = 1.05; if (voice) u.voice = voice;
-    window._say = u; saying = true; speechSynthesis.speak(u);
+    u.done = null;
+    u.onend = u.onerror = () => { if (window._say !== u) return; saying = false; if (u.done) u.done(); };
+    window._say = u; saying = true;
+    const go = () => { speechSynthesis.speak(u); if (speechSynthesis.resume) speechSynthesis.resume(); };
+    if (busy) sayTimer = setTimeout(go, 160); else go();
   } catch(e){}
 }
 const sayIcon = () => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${sayOn ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
@@ -1584,13 +1598,13 @@ const sayIcon = () => `<svg viewBox="0 0 24 24" width="24" height="24" fill="non
 // ---------- Trainer during a workout ----------
 // Short commands are understood on the device, so they are instant and use no question. Everything else goes to the coach.
 const CMD = {
-  tr:{ next:'sonraki sıradaki geç geçelim atla bitti bitirdim tamamladım', pause:'dur duralım duraklat bekle mola', go:'devam başla başlat başlayalım hazırım', stop:'bitir bitirelim kapat yeter hayır', again:'tekrar yeniden baştan', ask:'ne nedir hangi hangisi neydi' },
-  de:{ next:'nächste nächster nächstes überspringen fertig geschafft', pause:'pause stopp stop warte halt', go:'weiter los start starten bereit', stop:'beenden ende schluss nein', again:'nochmal wiederholen', ask:'was welche welches' },
-  en:{ next:'next skip done finished', pause:'pause wait hold stop', go:'continue resume go start ready', stop:'finish end quit no', again:'again repeat', ask:"what which what's" },
-  ru:{ next:'следующее следующий дальше пропустить готово сделал сделала', pause:'пауза стоп подожди', go:'продолжить продолжай продолжаем начать начали поехали', stop:'закончить закончим хватит нет', again:'ещё снова повтори повторить повторим', ask:'какое какой что' },
-  fr:{ next:'suivant suivante passe passer fini', pause:'pause attends stop', go:'continue reprends reprendre commence prêt', stop:'terminer termine arrête non', again:'encore recommence recommencer répète', ask:'quel quelle quoi' },
-  uk:{ next:'наступна наступну далі пропустити готово зробив зробила', pause:'пауза стоп зачекай', go:'продовжити продовжуй почали почати', stop:'закінчити досить ні', again:'ще знову повтори повторимо', ask:'яка яку що' },
-  it:{ next:'prossimo successivo avanti salta finito fatto', pause:'pausa aspetta ferma stop', go:'continua riprendi via inizia', stop:'termina finisci basta no', again:'ancora ripeti rifacciamo', ask:'qual quale cosa che' }
+  tr:{ next:'sonraki sıradaki geç geçelim atla bitti bitirdim tamamladım', pause:'dur duralım duraklat bekle mola', go:'devam başla başlat başlayalım hazırım', stop:'bitir bitirelim kapat yeter', no:'hayır yok', again:'tekrar yeniden baştan', ask:'ne nedir hangi hangisi neydi kaç nasıl neden niye mi mı mu mü' },
+  de:{ next:'nächste nächster nächstes überspringen fertig geschafft', pause:'pause stopp stop warte halt', go:'weiter los start starten bereit', stop:'beenden ende schluss', no:'nein', again:'nochmal wiederholen', ask:'was welche welches wie wieviele warum' },
+  en:{ next:'next skip done finished', pause:'pause wait hold stop', go:'continue resume go start ready', stop:'finish end quit', no:'no nope', again:'again repeat', ask:"what which what's how why" },
+  ru:{ next:'следующее следующий дальше пропустить готово сделал сделала', pause:'пауза стоп подожди', go:'продолжить продолжай продолжаем начать начали поехали', stop:'закончить закончим хватит', no:'нет', again:'ещё снова повтори повторить повторим', ask:'какое какой что сколько как почему' },
+  fr:{ next:'suivant suivante passe passer fini', pause:'pause attends stop', go:'continue reprends reprendre commence prêt', stop:'terminer termine arrête', no:'non', again:'encore recommence recommencer répète', ask:'quel quelle quoi combien comment pourquoi' },
+  uk:{ next:'наступна наступну далі пропустити готово зробив зробила', pause:'пауза стоп зачекай', go:'продовжити продовжуй почали почати', stop:'закінчити досить', no:'ні', again:'ще знову повтори повторимо', ask:'яка яку що скільки як чому' },
+  it:{ next:'prossimo successivo avanti salta finito fatto', pause:'pausa aspetta ferma stop', go:'continua riprendi via inizia', stop:'termina finisci basta', no:'no', again:'ancora ripeti rifacciamo', ask:'qual quale cosa che quanti quante come perché' }
 };
 const DIZZY = 'başım dönüyor|baş dönmesi|nefes alam|nefesim|schwindel|atemnot|keine luft|dizzy|breathe|кружится|задыха|нечем дышать|vertige|tête qui tourne|respirer|паморочит|задиха|gira la testa|capogir|respirare';
 const words = q => q.toLocaleLowerCase(L()).split(/[\s.,!?;:"“”«»]+/).filter(Boolean);
@@ -1598,7 +1612,7 @@ function command(q){
   const w = words(q), c = CMD[L()], has = k => c[k].split(' ').some(x => w.includes(x));
   if (says(q.toLocaleLowerCase(L()), HURT + '|' + DIZZY)) return 'pain';
   if (w.length > 6) return '';
-  if (has('next') && has('ask')) return 'what';
+  if (has('next') && has('ask') && !/kaç|nasıl|neden|niye|\bwie|warum|how|why|сколько|как\b|почему|combien|comment|pourquoi|скільки|чому|quant|come|perché/i.test(q)) return 'what';
   if (has('ask')) return '';
   return w.length > 4 ? '' : ['pause', 'stop', 'again', 'next', 'go'].find(has) || '';
 }
@@ -1608,94 +1622,111 @@ function areaIn(q){
   return AREAS.find(hit);
 }
 // W is the running workout, on this phone or on the TV: { list, k, steps, paused, done, act(cmd), start(list) }
-let W = null, talkOn = false, waiting = '', turn = 0;
+let W = null, talkOn = false, waiting = '', turn = 0, talkedAt = 0;
 const nameOf = m => m.n[L()].replace(/\s*\(.*\)/, '');
 function cueStep(p, quiet){
   if (quiet) return;
   const v = VO[L()];
   if (!p.rest){ tellLine(v.go); return; }
-  tellLine((p.i ? v.cheer[turn++ % 3] + ' ' + v.rest(nameOf(p.m)) : v.first(nameOf(p.m))) + ' ' + p.m.h[L()][0] + (p.i && talkOn ? ' ' + v.how : ''), p.i && talkOn);
+  tellLine((p.i ? v.cheer[turn++ % 3] + ' ' + v.rest(nameOf(p.m)) : v.first(nameOf(p.m))) + ' ' + p.m.h[L()][0] + (p.i && talkOn ? ' ' + v.how : ''));
 }
 function cueTick(p, s, quiet){
-  if (quiet || p.rest || p.s < 25) return;
+  if (quiet || p.rest || p.s < 25 || Date.now() - talkedAt < 15000) return;
   const v = VO[L()];
   if (s === Math.round(p.s / 2)) tellLine(p.i % 2 ? p.m.h[L()][2] || v.mid[0] : v.mid[turn % 3]);
   if (s === 10) tellLine(v.ten);
 }
-// Says a line. While the phone is listening the microphone is closed for the line and opened again. listenAfter: the trainer asked something.
-function tellLine(text, listenAfter){
+// Says a line. While the phone is listening the microphone is closed for the line and opened again,
+// but never while the person is talking.
+function tellLine(text){
   if (vstate === 'speaking' || vstate === 'thinking') return;
-  if (vstate === 'listening'){ if (sayOn && rec){ waiting = text; try { rec.abort(); } catch(e){} } return; }
-  if (!listenAfter || !SR || !coachOk){ say(text); return; }
+  if (vstate === 'listening'){
+    if (sayOn && rec && Date.now() - heardAt > 3500){ waiting = text; try { rec.abort(); } catch(e){} }
+    return;
+  }
+  if (!talkOn || !SR || !coachOk){ say(text); return; }
   const id = session;
-  sayThen(text).then(() => { if (id === session && vstate === 'idle' && W && talkOn) workChat(session, 1); });
+  duplex(() => sayThen(text), text, id).then(q => { if (id === session && vstate === 'idle' && W && talkOn) workChat(session, q); });
 }
 function sayThen(text){
   say(text);
-  if (!saying || !window._say) return Promise.resolve();
-  return new Promise(r => { const t = setTimeout(r, 4000 + text.length * 110); window._say.onend = window._say.onerror = () => { clearTimeout(t); saying = false; r(); }; });
+  const u = window._say;
+  if (!saying || !u) return Promise.resolve();
+  return new Promise(r => { const t = setTimeout(r, 4000 + text.length * 110); u.done = () => { clearTimeout(t); setTimeout(r, 200); }; });
 }
 function workContext(){
   if (!W) return '';
   const p = W.steps[Math.min(W.k, W.steps.length - 1)];
-  return '[The user is in the middle of a workout' + (W.done ? ' that just ended' : '. Move ' + (p.i + 1) + ' of ' + W.list.length + ': ' + p.m.n.en + ', ' + (p.rest ? 'resting' : 'doing it now')) + '. Be the trainer next to them: at most 30 words, energetic. If it is too hard, give an easier way to do it. If something hurts, tell them to stop and see a doctor if it stays. Do not mention this note.]\n';
+  return '[You are the personal trainer beside the user, talking aloud in their language. ' + (W.done ? 'The workout just ended.' : 'Move ' + (p.i + 1) + '/' + W.list.length + ' ' + p.m.n.en + ', ' + (p.rest ? 'break' : 'doing it now') + ', timer ' + p.m.work + ' s, app break 20 s, no rep counting, beginners 10-15 slow reps, inhale going down or easing, exhale on effort.') + ' Max 25 words, lively, answer exactly what they said, no repeating. If they say no, ask or change. Too hard: easier version. Pain: stop, doctor if it stays; otherwise never mention doctors or pain. No lists. In Turkish "doktor".]\n';
 }
-async function workChat(id, tries){
-  let misses = 0;
-  while (id === session && W){
+// Listens for the whole workout. It ends when the person turns it off, the workout ends or the phone refuses.
+async function workChat(id, next = ''){
+  let misses = 0, quick = 0;
+  if (audio){ try { audio.close(); } catch(e){} audio = null; } // beeps and microphone disturb each other on phones
+  while (id === session && W && talkOn){
     setVoice('listening');
     let q;
-    try { q = await listen(id); }
-    catch (e){ if (id === session){ talkOn = false; setVoice('idle', /not-allowed|audio-capture/.test(e.message) ? VT[vlang].denied : /network|service|language/.test(e.message) ? VT[vlang].unsupported : VT[vlang].nothing); } return; }
+    const from = Date.now();
+    try { q = next || await listen(id); next = ''; }
+    catch (e){ if (id === session){ talkOn = false; if (/not-allowed/.test(e.message)) keepTalk(false); setVoice('idle', /not-allowed|audio-capture/.test(e.message) ? VT[vlang].denied : /network|service|language/.test(e.message) ? VT[vlang].unsupported : VT[vlang].nothing); } return; }
     if (id !== session || !W) return;
-    if (waiting && !q){ const x = waiting; waiting = ''; await sayThen(x); continue; }
+    if (waiting && !q){ const x = waiting; waiting = ''; next = await duplex(() => sayThen(x), x, id); if (id !== session || !W) return; continue; }
     waiting = '';
-    if (!q){ if (++misses >= tries){ setVoice('idle'); return; } continue; }
-    misses = 0;
+    if (!q){
+      quick = Date.now() - from < 700 ? quick + 1 : 0;
+      if (quick > 5 || W.done && ++misses > 2){ talkOn = false; setVoice('idle', W.done ? '' : VT[vlang].nothing); return; }
+      await sleep(250); continue;
+    }
+    misses = quick = 0; talkedAt = Date.now();
     const v = VO[L()], cmd = command(q), place = W.done ? areaIn(q) : null;
     let a = '', more = false;
     if (cmd === 'pain'){ if (!W.done && !W.paused) W.act('pause'); a = v.pain; more = true; }
     else if (place){ area = place.id; const list = pickMoves().list, start = W.start; setVoice('idle'); start(list); return; }
     else if (W.done){
       if (cmd === 'again'){ const s = W.start, list = W.list; setVoice('idle'); s(list); return; }
-      if (cmd === 'stop' || cmd === 'pause'){ a = v.bye; }
+      if (cmd === 'stop' || cmd === 'pause' || words(q).length < 4 && CMD[L()].no.split(' ').some(x => words(q).includes(x))){ a = v.bye; talkOn = false; }
       else if (cmd){ a = v.which; more = true; }
     }
-    else if (cmd === 'what'){ const n = W.steps[W.k].rest ? W.steps[W.k] : W.steps[W.k + 1]; a = n ? v.nx(nameOf(n.m)) : v.last; }
+    else if (cmd === 'what'){ const n = W.steps[W.k].rest ? W.steps[W.k] : W.steps[W.k + 1]; a = n ? v.nx(nameOf(n.m)) : v.last; more = true; }
     else if (cmd === 'pause'){ if (!W.paused) W.act('pause'); a = v.pause; more = true; }
-    else if (cmd === 'go'){ if (W.paused) W.act('pause'); else if (W.steps[W.k].rest) W.act('skip'); setVoice('idle'); return; }
+    else if (cmd === 'go'){ if (W.paused) W.act('pause'); else if (W.steps[W.k].rest){ setVoice('idle'); W.act('skip'); return; } continue; }
     else if (cmd === 'next'){ setVoice('idle'); W.act('next'); return; }
     else if (cmd === 'again'){ setVoice('idle'); W.act('again'); return; }
     else if (cmd === 'stop'){ setVoice('idle'); W.act('stop'); say(v.bye); return; }
     if (!a){
       setVoice('thinking');
-      try { a = await coachReply(q); } catch (e){ if (id === session) setVoice('idle', VT[vlang].net); return; }
+      try { a = await coachReply(q); } catch (e){ if (id === session) a = VT[vlang].net; }
       if (id !== session) return;
       more = true;
     }
     addBubble('coach', a);
     setVoice('speaking', a);
-    await speak(a, vlang);
+    next = await duplex(() => speak(a, vlang), a, id); talkedAt = Date.now();
     if (id !== session) return;
     if (!more){ setVoice('idle'); return; }
   }
   if (id === session) setVoice('idle');
 }
+// Once switched on, talking starts with every workout until it is switched off.
+const TALK_KEY = 'foulx.talk.v1';
+function keepTalk(on){ try { localStorage.setItem(TALK_KEY, on ? '1' : '0'); } catch(e){} }
+function autoTalk(){ if (TV || !SR || !coachOk) return false; try { return localStorage.getItem(TALK_KEY) === '1'; } catch(e){ return false; } }
 const talkBox = () => SR ? `<div class="wtalk"><button type="button" class="mic" id="wmic" data-state="idle">${MIC}</button><div><strong>${VO[L()].talk}</strong><p class="muted" id="wstat" role="status">${VO[L()].hint}</p></div></div>` : '';
 function bindTalk(){
   const b = $('#wmic'); if (!b) return;
   b.setAttribute('aria-label', VO[L()].talk);
   b.addEventListener('click', () => {
-    if (vstate === 'listening'){ if (rec) rec.stop(); return; }
-    if (vstate === 'thinking') return;
-    hush(); stopVoice();
-    withConsent(() => { unlockSpeech(); talkOn = true; workChat(session, 2); });
+    hush();
+    // A tap while the trainer talks cuts in; a tap while it listens turns it off.
+    if (talkOn && vstate !== 'speaking'){ talkOn = false; keepTalk(false); stopVoice(); return; }
+    stopVoice();
+    withConsent(() => { unlockSpeech(); talkOn = true; keepTalk(true); workChat(session); });
   });
 }
 function finishWork(quiet){
   if (!W || quiet) return;
   W.done = true;
-  if (talkOn && SR && coachOk) tellLine(VO[L()].after, true); else say(MT[L()].done);
+  if (talkOn && SR && coachOk) tellLine(VO[L()].after); else say(MT[L()].done);
 }
 
 // The phone counts along with the TV, so the trainer speaks from the phone.
@@ -1707,12 +1738,12 @@ function stopShadow(){
 }
 function workSteps(list){
   const steps = [];
-  list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 5 }); steps.push({ m, i, s: m.work }); });
+  list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 8 }); steps.push({ m, i, s: m.work }); });
   return steps;
 }
 function startShadow(list, send){
   const keep = talkOn;
-  stopShadow(); stopTimer(); talkOn = keep;
+  stopShadow(); stopTimer(); talkOn = keep || autoTalk();
   const steps = workSteps(list);
   let end = 0, left = 0, last = -1;
   const show = () => {
@@ -1748,8 +1779,78 @@ function startShadow(list, send){
   shadow = shadow || -1;
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (shadow) shWake = w; else w.release(); }).catch(() => {});
 }
+
+// ---------- Cutting in ----------
+// The microphone stays open while the coach talks. Words the coach is saying right now are ignored;
+// as soon as the person says something else, the coach stops and listens.
+const CUT = 'hayır dur bekle koç sus nein stopp stop warte moment coach no wait нет стоп подожди non attends arrête ні зачекай aspetta ferma'.split(' ');
+const CUT_KEY = 'foulx.cut.v1';
+let cutOk = true, cutNow = false;
+try { cutOk = localStorage.getItem(CUT_KEY) !== '0'; } catch(e){}
+function noCut(){ cutOk = false; try { localStorage.setItem(CUT_KEY, '0'); } catch(e){} }
+function alike(a, b){
+  if (a === b || a.length > 3 && b.length > 3 && (a.startsWith(b.slice(0, 4)) || b.startsWith(a.slice(0, 4)))) return true;
+  if (Math.abs(a.length - b.length) > 2 || Math.min(a.length, b.length) < 4) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++){
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] <= (Math.max(a.length, b.length) < 8 ? 1 : 2);
+}
+// What the person said, without the coach's own words. upTo: how many words were heard when the coach stopped.
+function ownWords(heard, coach, upTo){
+  const said = words(coach), w = words(heard), isNew = x => CUT.includes(x) ? !said.includes(x) : !said.some(y => alike(x, y));
+  const fresh = w.map(isNew), first = fresh.indexOf(true);
+  if (first < 0) return '';
+  if (upTo === undefined){
+    const n = fresh.slice(-7).filter(Boolean).length;
+    if (!w.some((x, i) => fresh[i] && CUT.includes(x)) && n < 3 && !(n === 2 && fresh[w.length - 1] && fresh[w.length - 2])) return '';
+    upTo = w.length;
+  }
+  return w.filter((x, i) => i >= upTo || i >= first && fresh[i]).join(' ');
+}
+// Speaks and listens at the same time. Resolves with what the person said while cutting in, or ''.
+async function duplex(play, text, id){
+  if (!cutOk || !SR || !sayOn || !coachOk || TV){ await play(); return ''; }
+  let done = false, cut = '', at, r = null, ended = null;
+  const from = Date.now();
+  const open = () => {
+    if (done || id !== session) return;
+    const x = r = new SR(); let heard = '';
+    x.lang = vlang; x.interimResults = true; x.continuous = false; x.maxAlternatives = 1;
+    x.onresult = e => {
+      if (id !== session || x !== r) return;
+      heard = [...e.results].map(y => y[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      const own = ownWords(heard, text, at);
+      if (!own) return;
+      if (!cut){ at = words(heard).length; cutNow = true; hush(); if (window.speechSynthesis) speechSynthesis.cancel(); if (endSpeech) endSpeech(); setVoice('listening'); }
+      cut = own; heardAt = Date.now();
+    };
+    x.onerror = e => { if (/not-allowed|service|audio-capture/.test(e.error)) noCut(); };
+    x.onend = () => { if (x !== r) return; r = null; if (ended) ended(); else if (!cut && !done && cutOk) setTimeout(open, 200); };
+    rec = x;
+    try { x.start(); } catch(e){ r = null; }
+  };
+  cutNow = false;
+  open();
+  await play();
+  done = true;
+  if (cut && r) await new Promise(ok => { ended = ok; setTimeout(ok, 9000); });
+  const old = r; r = null;
+  if (old) try { old.abort(); } catch(e){}
+  if (rec === old) rec = null;
+  cutNow = false;
+  if (id !== session) return '';
+  // Some phones silence the coach when the microphone opens. Then say it again without listening, and keep it that way.
+  if (!cut && cutOk && text.length > 25 && Date.now() - from < text.length * 22){ noCut(); await play(); return ''; }
+  if (cut) addBubble('me', cut); else await sleep(120);
+  return cut;
+}
 let tick = null, wake = null, audio = null;
 function stopTimer(){
+  document.body.classList.remove('work');
   clearInterval(tick); tick = null; hush(); if (!shadow) W = null;
   if (wake){ wake.release().catch(() => {}); wake = null; }
 }
@@ -1762,13 +1863,14 @@ function beep(f, d = 0.15){
 function startTimer(list, quiet){
   const keep = talkOn;
   stopShadow(); stopTimer();
-  stopVoice(); talkOn = keep;
+  stopVoice(); talkOn = keep || (!quiet && autoTalk());
+  if (!TV) document.body.classList.add('work');
   const l = L(), t = MT[l], back = TV || list.length > 1 ? goBack : () => renderMove(list[0]);
-  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch(e){ audio = null; }
+  if (!talkOn) try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch(e){ audio = null; }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (tick) wake = w; else w.release(); }).catch(() => {});
   const steps = workSteps(list);
-  view.innerHTML = `<h1 id="tn"></h1><div class="shot" id="tp"></div><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
-    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button>${canSay() ? `<button type="button" class="btn btn-ghost" id="tsay"></button>` : ''}</div><button class="btn btn-ghost" id="tstop">${t.stop}</button>${TV ? '' : talkBox()}<ol class="how" id="th"></ol>`;
+  view.innerHTML = `<h1 id="tn"></h1>${TV ? '' : talkBox()}<div class="shot" id="tp"></div><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
+    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button>${canSay() ? `<button type="button" class="btn btn-ghost" id="tsay"></button>` : ''}</div><button class="btn btn-ghost" id="tstop">${t.stop}</button><ol class="how" id="th"></ol>`;
   bindTalk();
   if (TV) $('#tpause').focus();
   const mark = () => { const b = $('#tsay'), x = VO[l][sayOn ? 'on' : 'off']; b.innerHTML = sayIcon(); b.setAttribute('aria-label', x); b.title = x; };
@@ -1997,12 +2099,12 @@ const LEGAL = [
   () => `<h2>1. Verantwortlicher</h2><p>${ownerBlock()}<br>${contact()}</p>
     <h2>2. Kurz gesagt</h2><p>Laufglut braucht kein Konto. Es gibt keine Werbung, keine Analyse-Dienste und keine Cookies von uns. Daten verlassen dein Gerät nur beim Laden der Seite, wenn du den Coach fragst, die Spracheingabe nutzt, ein Video startest oder dein Handy mit dem Fernseher verbindest.</p>
     <h2>3. Aufruf der Seite (GitHub Pages)</h2><p>Die Seite wird bei GitHub, Inc., USA, gehostet. Beim Aufruf verarbeitet GitHub technische Daten, vor allem deine IP-Adresse, und speichert sie aus Sicherheitsgründen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser Interesse ist eine sichere und stabile Seite. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Mehr dazu: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">Datenschutzerklärung von GitHub</a>.</p>
-    <h2>4. Speicher auf deinem Gerät</h2><p>Die App speichert im Browser: Sprache, gewähltes Gerät, deine Laufpläne und Entwürfe, deine Entscheidung zum Coach, ob Sprachansagen an sind, bei Verbindung mit einem Fernseher einen Verbindungsschlüssel und, sobald du den Coach nutzt, eine zufällige Kennung für das Tageslimit. Diese Angaben sind für die gewünschten Funktionen nötig (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Laufpläne löschst du unter „Konto“. Alles löschst du über die Website-Daten deines Browsers.</p>
+    <h2>4. Speicher auf deinem Gerät</h2><p>Die App speichert im Browser: Sprache, gewähltes Gerät, deine Laufpläne und Entwürfe, deine Entscheidung zum Coach, ob Sprachansagen und das Sprechen im Training an sind, bei Verbindung mit einem Fernseher einen Verbindungsschlüssel und, sobald du den Coach nutzt, eine zufällige Kennung für das Tageslimit. Diese Angaben sind für die gewünschten Funktionen nötig (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Laufpläne löschst du unter „Konto“. Alles löschst du über die Website-Daten deines Browsers.</p>
     <h2>5. KI-Coach</h2><p>Wenn du den Coach nutzt, werden deine Frage, ein kurzer Ausschnitt des laufenden Gesprächs, gewählter Körperbereich und Gerät, die Sprache und die zufällige Kennung übermittelt.</p>
     <ul class="how"><li><strong>Cloudflare, Inc., USA</strong>, leitet die Anfrage weiter. Für das Tageslimit speichern wir dort Zähler unter einem Code, der aus deiner IP-Adresse oder der Kennung berechnet wird. Die Zähler werden nach 48 Stunden gelöscht. Die IP-Adresse selbst speichern wir nicht. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch und Kosten).</li>
     <li><strong>Anthropic Ireland, Limited</strong> erzeugt die Antwort mit einem KI-Modell. Dabei können Daten in den USA verarbeitet werden. Anthropic löscht Eingaben und Antworten nach eigenen Angaben in der Regel innerhalb von 30 Tagen, bei Regelverstößen oder gesetzlichen Pflichten später.</li></ul>
     <p>Wir selbst speichern deine Fragen und die Antworten nicht. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Gibst du Angaben zu deiner Gesundheit ein, umfasst sie auch diese Daten (Art. 9 Abs. 2 lit. a DSGVO). Bitte gib solche Angaben möglichst nicht ein. Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Du kannst die Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen, auch mit der Schaltfläche unten.</p>
-    <h2>6. Spracheingabe und Sprachausgabe</h2><p>Das Mikrofon wird nur nach deinem Tippen und deiner Freigabe genutzt. Die Umwandlung in Text übernimmt der Sprachdienst deines Browsers, zum Beispiel von Google, Apple oder Microsoft. Dabei kann deine Stimme an diesen Anbieter gesendet werden. Wir erhalten nur den Text. Rechtsgrundlage ist deine Einwilligung. Du kannst deine Fragen stattdessen tippen.</p>
+    <h2>6. Spracheingabe und Sprachausgabe</h2><p>Das Mikrofon wird nur nach deinem Tippen und deiner Freigabe genutzt. Im Training bleibt es danach an, bis du es ausschaltest oder das Training endet. Beim nächsten Training startet es wieder mit, solange du es nicht ausgeschaltet hast. Die Umwandlung in Text übernimmt der Sprachdienst deines Browsers, zum Beispiel von Google, Apple oder Microsoft. Dabei kann deine Stimme an diesen Anbieter gesendet werden. Wir erhalten nur den Text. Rechtsgrundlage ist deine Einwilligung. Du kannst deine Fragen stattdessen tippen.</p>
     <h2>7. Videos von YouTube</h2><p>Videos werden erst geladen, wenn du auf „Video ansehen“ tippst. Dann erhält Google Ireland Limited deine IP-Adresse und kann Daten auf deinem Gerät speichern. Daten können auch in den USA verarbeitet werden. Rechtsgrundlage ist deine Einwilligung durch das Antippen (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG).</p>
     <h2>8. Verbindung von Handy und Fernseher</h2><p>Öffnest du Laufglut auf einem Fernseher, erzeugt unser Server bei Cloudflare, Inc., USA, einen zufälligen Code. Verbindest du dein Handy damit, laufen die gewählten Übungen, Befehle wie Pause und die Sprache über diesen Server zum Fernseher. Dein Name oder andere Angaben zu dir werden dabei nicht übertragen. Die IP-Adresse verarbeitet Cloudflare technisch. Zum Schutz vor Missbrauch zählen wir Versuche unter einem Code, der aus der IP-Adresse berechnet wird. Verbindungen enden drei Stunden nach dem letzten Befehl oder wenn du sie trennst. Reste löschen wir spätestens, wenn danach wieder jemand einen Fernseher verbindet. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO, für den Schutz vor Missbrauch Art. 6 Abs. 1 lit. f DSGVO. Übermittlungen in die USA stützen sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln.</p>
     <h2>9. Kontakt per E-Mail und „Schreib uns“</h2><p>„Schreib uns“ öffnet nur deine eigene E-Mail-App. Wenn du uns schreibst, nutzen wir deine Angaben, um dir zu antworten (Art. 6 Abs. 1 lit. b oder f DSGVO). Deine E-Mail läuft über unseren Domain-Anbieter united-domains GmbH, Starnberg, und wird an ein Postfach bei Gmail (Google Ireland Limited) weitergeleitet. Dabei können Daten auch in den USA verarbeitet werden. Google stützt das auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Wir löschen sie, wenn sie nicht mehr gebraucht werden und keine gesetzliche Frist gilt.</p>
