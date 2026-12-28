@@ -303,18 +303,26 @@ const COACH_URL = 'https://small-salad-4d0e.hg2133379.workers.dev';
 // The Worker answers one message at a time (max 1000 characters), so the last
 // turns are sent along inside the message to keep the conversation going.
 let turns = [];
-function withContext(q){
+function withContext(q, n = 2){
   q = q.slice(0, 600);
-  if (!turns.length) return q;
-  const past = turns.slice(-2).map(t => 'User: ' + t.q.slice(0, 80) + '\nCoach: ' + t.a.slice(0, 90)).join('\n');
+  if (!turns.length || !n) return q;
+  const past = turns.slice(-n).map(t => 'User: ' + t.q.slice(0, 80) + '\nCoach: ' + t.a.slice(0, 90)).join('\n');
   const msg = '[Earlier in this chat]\n' + past + '\n[New message, answer only this, in its language]\n' + q;
   return msg.length <= 1000 ? msg : q;
 }
 // Answers are read aloud, so the coach is asked to talk instead of writing lists.
-const STYLE = '[Style: you are talking aloud. Sound like a lively, warm coach. At most 70 words, short sentences, no lists, no headings, no symbols. Name one or two moves at most. End with one motivating sentence. Never promise results. In Turkish say "doktor", not "hekim".]\n';
+const STYLE = '[Style: you talk aloud. Lively, warm coach. At most 60 words, short sentences, no lists, no symbols. Answer the question first, then one or two moves at most. Do not repeat earlier phrases. Mention a doctor only when the user reports pain or illness, and only once. Use a name only if the user gave one. No promises. In Turkish say "doktor", not "hekim".]\n';
+// A name the person says is kept only while the page is open.
+let callName = '';
+function hearName(q){
+  const m = q.match(/(?:benim adım|adım|ismim|ich heiße|mein name ist|my name is|меня зовут|je m.appelle|мене звати|mi chiamo)\s+([^\s.,!?]{2,20})/i);
+  if (m && !/^(değil|ne|nicht|not|не|pas|non|was|what|как|як)$/i.test(m[1])) callName = q.toLowerCase().includes(m[1].toLowerCase() + " değil") ? "" : m[1];
+}
 function withInfo(q){
-  const info = STYLE + (workContext() || areaContext()), full = info + withContext(q);
-  return full.length <= 1000 ? full : (info + q).slice(0, 1000);
+  hearName(q);
+  const info = STYLE + (callName ? '[User name: ' + callName + ']\n' : '') + (workContext() || areaContext());
+  for (const n of [2, 1]){ const full = info + withContext(q, n); if (full.length <= 1000) return full; }
+  return (info + q).slice(0, 1000);
 }
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
 
