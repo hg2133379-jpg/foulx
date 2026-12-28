@@ -138,8 +138,10 @@ body.tv{background:linear-gradient(120deg,#0A0A0A 30%,#7C2D12 130%);overflow:hid
 .tv .two{position:absolute;left:4vw;width:60vw;top:83vh}.tv .two .btn{margin-right:1vw}.tv #tstop{position:absolute;right:4vw;width:29vw;top:83vh}
 .tv .loading{padding-top:30vh}.tv .loading h1{font-size:4vw}.tv .loading .btn{width:30vw;margin:4vh auto 0}
 #tvcode{flex:1;min-width:0;border:1px solid var(--line);border-radius:14px;background:#0A0A0A;color:var(--text);font:inherit;font-size:24px;letter-spacing:4px;text-align:center;min-height:52px}#tvcode:focus-visible{outline:2px solid #FDBA74}.sheet .two .btn{margin-top:0;min-height:52px;padding:6px 8px;font-size:15px;line-height:1.2;white-space:normal}.sheet .btn:disabled{opacity:.4}.sheet .error:empty{display:none}
-.tvlink{height:84vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.tvlink h1{font-size:3.4vw;line-height:1.2;margin:0 0 2vh}.tvlink p{font-size:1.7vw;line-height:1.45;color:#E7E5E4}.tvqr{display:flex;align-items:center;gap:4vw}.qr{width:30vw;height:30vw;flex:none;border-radius:1vw}.tvqr .tvnum{font-size:5vw;font-weight:800;letter-spacing:.4vw;color:#FDBA74;margin-top:1vh}.tvlink .btn{width:auto;padding:0 3vw}
+.tvlink{height:84vh;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}.tvlink h1{font-size:3.4vw;line-height:1.2;margin:0 0 2vh}.tvlink p{font-size:1.7vw;line-height:1.45;color:#E7E5E4}.tvqr{display:flex;align-items:center;gap:4vw}.qr{width:30vw;height:30vw;flex:none;border-radius:1vw}.tvqr .tvnum{font-size:5vw;font-weight:800;letter-spacing:.4vw;color:#FDBA74;margin-top:1vh}.tvrow{display:flex;gap:2vw}.tvlink .btn{width:auto;padding:0 3vw}
+.two .btn{min-width:0}@media (max-width:379px){.two .btn{padding:0 4px;font-size:14px}.two{gap:8px}.two #tsay{flex-basis:50px!important}}.two #tsay{flex:0 0 60px;padding:0}.tv .two #tsay{flex:0 0 8vw}.tv #tsay svg{width:2.4vw;height:2.4vw}
 .tv #tvphone{margin-top:1.4vh;min-height:7vh;font-size:1.5vw}
+.wtalk{display:flex;align-items:center;gap:14px;margin:16px 0;text-align:left}.wtalk .mic{width:64px;height:64px;margin:0;flex:none}.wtalk .mic svg{width:28px;height:28px}.wtalk p{font-size:14px;line-height:1.4}
 </style>
 </head>
 <body>
@@ -311,7 +313,7 @@ function withContext(q){
 // Answers are read aloud, so the coach is asked to talk instead of writing lists.
 const STYLE = '[Style: you are talking aloud. Sound like a lively, warm coach. At most 70 words, short sentences, no lists, no headings, no symbols. Name one or two moves at most. End with one motivating sentence. Never promise results. In Turkish say "doktor", not "hekim".]\n';
 function withInfo(q){
-  const info = STYLE + areaContext(), full = info + withContext(q);
+  const info = STYLE + (workContext() || areaContext()), full = info + withContext(q);
   return full.length <= 1000 ? full : (info + q).slice(0, 1000);
 }
 const plain = t => t.replace(/\*\*|__|`/g, '').replace(/^#+\s*/gm, '').replace(/^\s*[*-]\s+/gm, '• ');
@@ -385,6 +387,8 @@ if (!VT[vlang] && !/^(ru-RU|fr-FR|uk-UA|it-IT)$/.test(vlang)){ const g = navigat
 
 function setVoice(state, msg){
   vstate = state;
+  const wm = $('#wmic'), ws = $('#wstat');
+  if (wm){ wm.dataset.state = state; ws.textContent = msg || (state === 'idle' ? VO[L()].hint : VT[vlang][state]); }
   const mic = $('#mic'); if (!mic) return;
   mic.dataset.state = state;
   mic.setAttribute('aria-label', VT[vlang][state]);
@@ -507,9 +511,9 @@ function loadVoices(){
   });
 }
 // Reads the answer sentence by sentence; long single texts get cut off in some browsers.
-async function speak(text){
+async function speak(text, forced){
   if (!window.speechSynthesis) return false;
-  const id = session, lang = replyLang(text);
+  const id = session, lang = forced || replyLang(text);
   const voices = await loadVoices();
   if (id !== session) return true;
   const match = voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(lang.slice(0, 2)));
@@ -1216,19 +1220,19 @@ const TVI = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke=
 const TT_NEW = 'foulx.tvphone.v1';
 const RC = {
   tr:{ link:'TV’ye kodla bağlan', open:'TV bağlı: kumandayı aç', play:'TV’de başlat', h:'TV’de çalış', a:'Televizyonunda internet tarayıcısını aç ve şu adresi yaz:', b:'Televizyonda çıkan kodu bu telefonun kamerasıyla okut. Telefonun kumanda olur.', num:'Okutamıyorsan TV’deki 6 rakamı yaz', join:'Bağlan', note:'Televizyonunda internet tarayıcısı yoksa bu yol çalışmaz. O zaman telefonunun ekran yansıtmasını kullanabilirsin.', bad:'Bu kod geçerli değil. TV’deki kodu tekrar kontrol et.', net:'Bağlantı kurulamadı. Biraz sonra tekrar dene.', gone:'TV bağlantısı bitti. Kodu yeniden okut.', on:'TV’ye bağlandı', pick:'Buradan başlat ya da önce ana sayfada bir bölge seç.', sent:'TV’ye gönderildi. Telefonun çalsa da antrenman TV’de devam eder.', pause:'Duraklat / Devam', off:'Bağlantıyı kes', close:'Kapat',
-    tvh:'Telefonunla bu kodu okut, telefonun kumanda olsun', tvn:'Ya da telefonunda laufglut.de sayfasını aç, “TV’ye kodla bağlan” düğmesine bas ve bu rakamları yaz:', tvk:'Telefonsuz devam et', tvon:'Bağlandı', tvp:'Hareketleri telefonundan seç ve başlat.', again:'Telefonla bağlan' },
+    tvh:'Telefonunla bu kodu okut, telefonun kumanda olsun', tvn:'Ya da telefonunda laufglut.de sayfasını aç, “TV’ye kodla bağlan” düğmesine bas ve bu rakamları yaz:', tvk:'Telefonsuz devam et', tvon:'Bağlandı', tvp:'Hareketleri telefonundan seç ve başlat.', fresh:'Yeni kod göster', lost:'Telefonda sayfayı kapattıysan laufglut.de sayfasını yeniden aç ve “TV bağlı” düğmesine bas ya da yeni kodu okut.', again:'Telefonla bağlan' },
   de:{ link:'Per Code mit dem TV verbinden', open:'TV verbunden: Fernbedienung öffnen', play:'Auf dem TV starten', h:'Am TV trainieren', a:'Öffne am Fernseher den Internetbrowser und gib diese Adresse ein:', b:'Scanne den Code auf dem Fernseher mit der Kamera dieses Handys. Dein Handy wird zur Fernbedienung.', num:'Scannen klappt nicht? Gib die 6 Ziffern vom TV ein', join:'Verbinden', note:'Ohne Internetbrowser am Fernseher funktioniert dieser Weg nicht. Dann kannst du den Bildschirm deines Handys spiegeln.', bad:'Dieser Code ist nicht gültig. Prüfe den Code am Fernseher.', net:'Keine Verbindung. Versuch es gleich noch einmal.', gone:'Die Verbindung zum TV ist beendet. Scanne den Code neu.', on:'Mit dem TV verbunden', pick:'Starte hier oder wähle zuerst auf der Startseite einen Bereich.', sent:'An den TV gesendet. Auch bei einem Anruf läuft das Training dort weiter.', pause:'Pause / Weiter', off:'Verbindung trennen', close:'Schließen',
-    tvh:'Scanne diesen Code, dann ist dein Handy die Fernbedienung', tvn:'Oder öffne laufglut.de am Handy, tippe auf „Per Code mit dem TV verbinden“ und gib diese Ziffern ein:', tvk:'Ohne Handy weiter', tvon:'Verbunden', tvp:'Wähle und starte die Übungen am Handy.', again:'Mit Handy verbinden' },
+    tvh:'Scanne diesen Code, dann ist dein Handy die Fernbedienung', tvn:'Oder öffne laufglut.de am Handy, tippe auf „Per Code mit dem TV verbinden“ und gib diese Ziffern ein:', tvk:'Ohne Handy weiter', tvon:'Verbunden', tvp:'Wähle und starte die Übungen am Handy.', fresh:'Neuen Code zeigen', lost:'Seite am Handy geschlossen? Öffne laufglut.de und tippe auf „TV verbunden“ oder scanne einen neuen Code.', again:'Mit Handy verbinden' },
   en:{ link:'Connect to TV with a code', open:'TV connected: open remote', play:'Start on TV', h:'Train on your TV', a:'Open the web browser on your TV and type this address:', b:'Scan the code on the TV with this phone’s camera. Your phone becomes the remote.', num:'Cannot scan? Type the 6 digits from the TV', join:'Connect', note:'This does not work if your TV has no web browser. In that case you can mirror your phone’s screen.', bad:'This code is not valid. Check the code on the TV.', net:'Could not connect. Try again in a moment.', gone:'The TV connection has ended. Scan the code again.', on:'Connected to the TV', pick:'Start here, or pick an area on the home page first.', sent:'Sent to the TV. If your phone rings, the workout keeps going there.', pause:'Pause / Resume', off:'Disconnect', close:'Close',
-    tvh:'Scan this code to use your phone as the remote', tvn:'Or open laufglut.de on your phone, tap “Connect to TV with a code” and type these digits:', tvk:'Continue without a phone', tvon:'Connected', tvp:'Choose and start the moves on your phone.', again:'Connect a phone' },
+    tvh:'Scan this code to use your phone as the remote', tvn:'Or open laufglut.de on your phone, tap “Connect to TV with a code” and type these digits:', tvk:'Continue without a phone', tvon:'Connected', tvp:'Choose and start the moves on your phone.', fresh:'Show a new code', lost:'Closed the page on your phone? Open laufglut.de and tap “TV connected”, or scan a new code.', again:'Connect a phone' },
   ru:{ link:'Подключить ТВ по коду', open:'ТВ подключён: открыть пульт', play:'Начать на ТВ', h:'Тренировка на ТВ', a:'Открой браузер на телевизоре и введи этот адрес:', b:'Отсканируй код на телевизоре камерой этого телефона. Телефон станет пультом.', num:'Не сканируется? Введи 6 цифр с телевизора', join:'Подключить', note:'Если в телевизоре нет браузера, этот способ не сработает. Тогда можно транслировать экран телефона.', bad:'Код недействителен. Проверь код на телевизоре.', net:'Нет соединения. Попробуй чуть позже.', gone:'Связь с ТВ завершена. Отсканируй код заново.', on:'ТВ подключён', pick:'Начни здесь или сначала выбери зону на главной странице.', sent:'Отправлено на ТВ. Даже если телефон зазвонит, тренировка там продолжится.', pause:'Пауза / Продолжить', off:'Отключить', close:'Закрыть',
-    tvh:'Отсканируй этот код, и телефон станет пультом', tvn:'Или открой laufglut.de на телефоне, нажми «Подключить ТВ по коду» и введи эти цифры:', tvk:'Продолжить без телефона', tvon:'Подключено', tvp:'Выбирай и запускай упражнения на телефоне.', again:'Подключить телефон' },
+    tvh:'Отсканируй этот код, и телефон станет пультом', tvn:'Или открой laufglut.de на телефоне, нажми «Подключить ТВ по коду» и введи эти цифры:', tvk:'Продолжить без телефона', tvon:'Подключено', tvp:'Выбирай и запускай упражнения на телефоне.', fresh:'Показать новый код', lost:'Страница на телефоне закрыта? Открой laufglut.de и нажми «ТВ подключён» или отсканируй новый код.', again:'Подключить телефон' },
   fr:{ link:'Connecter la TV avec un code', open:'TV connectée : ouvrir la télécommande', play:'Lancer sur la TV', h:'S’entraîner sur la TV', a:'Ouvre le navigateur internet de ta TV et saisis cette adresse :', b:'Scanne le code affiché sur la TV avec l’appareil photo de ce téléphone. Il devient la télécommande.', num:'Impossible de scanner ? Saisis les 6 chiffres de la TV', join:'Connecter', note:'Si ta TV n’a pas de navigateur internet, cela ne fonctionne pas. Tu peux alors dupliquer l’écran de ton téléphone.', bad:'Ce code n’est pas valable. Vérifie le code sur la TV.', net:'Connexion impossible. Réessaie dans un instant.', gone:'La connexion à la TV est terminée. Scanne à nouveau le code.', on:'Connecté à la TV', pick:'Lance ici ou choisis d’abord une zone sur la page d’accueil.', sent:'Envoyé à la TV. Même si ton téléphone sonne, la séance continue.', pause:'Pause / Reprendre', off:'Déconnecter', close:'Fermer',
-    tvh:'Scanne ce code : ton téléphone devient la télécommande', tvn:'Ou ouvre laufglut.de sur ton téléphone, touche « Connecter la TV avec un code » et saisis ces chiffres :', tvk:'Continuer sans téléphone', tvon:'Connecté', tvp:'Choisis et lance les exercices sur ton téléphone.', again:'Connecter un téléphone' },
+    tvh:'Scanne ce code : ton téléphone devient la télécommande', tvn:'Ou ouvre laufglut.de sur ton téléphone, touche « Connecter la TV avec un code » et saisis ces chiffres :', tvk:'Continuer sans téléphone', tvon:'Connecté', tvp:'Choisis et lance les exercices sur ton téléphone.', fresh:'Afficher un nouveau code', lost:'Page fermée sur ton téléphone ? Ouvre laufglut.de et touche « TV connectée », ou scanne un nouveau code.', again:'Connecter un téléphone' },
   uk:{ link:'Підключити ТВ за кодом', open:'ТВ підключено: відкрити пульт', play:'Почати на ТВ', h:'Тренування на ТВ', a:'Відкрий браузер на телевізорі та введи цю адресу:', b:'Відскануй код на телевізорі камерою цього телефона. Телефон стане пультом.', num:'Не сканується? Введи 6 цифр із телевізора', join:'Підключити', note:'Якщо в телевізорі немає браузера, цей спосіб не спрацює. Тоді можна транслювати екран телефона.', bad:'Код недійсний. Перевір код на телевізорі.', net:'Немає з’єднання. Спробуй трохи пізніше.', gone:'Зв’язок із ТВ завершено. Відскануй код знову.', on:'ТВ підключено', pick:'Почни тут або спершу вибери зону на головній сторінці.', sent:'Надіслано на ТВ. Навіть якщо телефон задзвонить, тренування там триватиме.', pause:'Пауза / Продовжити', off:'Відключити', close:'Закрити',
-    tvh:'Відскануй цей код, і телефон стане пультом', tvn:'Або відкрий laufglut.de на телефоні, натисни «Підключити ТВ за кодом» і введи ці цифри:', tvk:'Продовжити без телефона', tvon:'Підключено', tvp:'Вибирай і запускай вправи на телефоні.', again:'Підключити телефон' },
+    tvh:'Відскануй цей код, і телефон стане пультом', tvn:'Або відкрий laufglut.de на телефоні, натисни «Підключити ТВ за кодом» і введи ці цифри:', tvk:'Продовжити без телефона', tvon:'Підключено', tvp:'Вибирай і запускай вправи на телефоні.', fresh:'Показати новий код', lost:'Сторінку на телефоні закрито? Відкрий laufglut.de і натисни «ТВ підключено» або відскануй новий код.', again:'Підключити телефон' },
   it:{ link:'Collega la TV con un codice', open:'TV collegata: apri il telecomando', play:'Avvia sulla TV', h:'Allenati sulla TV', a:'Apri il browser internet sulla TV e scrivi questo indirizzo:', b:'Inquadra il codice sulla TV con la fotocamera di questo telefono. Il telefono diventa il telecomando.', num:'Non riesci a inquadrarlo? Scrivi le 6 cifre della TV', join:'Collega', note:'Se la TV non ha un browser internet, questo metodo non funziona. In quel caso puoi duplicare lo schermo del telefono.', bad:'Questo codice non è valido. Controlla il codice sulla TV.', net:'Connessione non riuscita. Riprova tra poco.', gone:'Il collegamento con la TV è terminato. Inquadra di nuovo il codice.', on:'Collegato alla TV', pick:'Avvia da qui oppure scegli prima una zona nella pagina iniziale.', sent:'Inviato alla TV. Anche se il telefono squilla, l’allenamento continua.', pause:'Pausa / Riprendi', off:'Scollega', close:'Chiudi',
-    tvh:'Inquadra questo codice e il telefono diventa il telecomando', tvn:'Oppure apri laufglut.de sul telefono, tocca “Collega la TV con un codice” e scrivi queste cifre:', tvk:'Continua senza telefono', tvon:'Collegato', tvp:'Scegli e avvia gli esercizi dal telefono.', again:'Collega un telefono' }
+    tvh:'Inquadra questo codice e il telefono diventa il telecomando', tvn:'Oppure apri laufglut.de sul telefono, tocca “Collega la TV con un codice” e scrivi queste cifre:', tvk:'Continua senza telefono', tvon:'Collegato', tvp:'Scegli e avvia gli esercizi dal telefono.', fresh:'Mostra un nuovo codice', lost:'Hai chiuso la pagina sul telefono? Apri laufglut.de e tocca “TV collegata” oppure inquadra un nuovo codice.', again:'Collega un telefono' }
 };
 async function tvCall(data){
   const r = await fetch(COACH_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -1288,34 +1292,38 @@ async function joinTv(data){
   const t = RC[L()], say = x => { const m = $('.sheet #tvmsg'); if (m) m.textContent = x; else sheet(`<h2 id="tvh">${t.h}</h2><p role="alert" style="margin-bottom:14px">${x}</p>`); };
   let r;
   try { r = await tvCall(Object.assign({ tv: 'join', lang: vlang }, data)); } catch(e){ say(t.net); return; }
-  if (!r.phone){ say(t.bad); return; }
+  // The same phone opened an old link again: it is still connected.
+  if (!r.phone){ if (data.token && remote) openRemote(false); else say(t.bad); return; }
   setRemote(r.phone); openRemote(false);
 }
 function openRemote(play){
   const t = RC[L()], names = shown.length ? shown : BASIC, m = MT[L()];
-  sheet(`<h2 id="tvh">${t.on}</h2><p style="margin-bottom:10px">${names.map(x => x.n[L()]).join(' · ')}</p>
+  sheet(`<h2 id="tvh">${t.on}</h2><p style="margin-bottom:10px" id="rlist">${names.map(x => x.n[L()]).join(' · ')}</p>
     <button type="button" class="btn btn-secondary" id="rplay">${t.play}</button>
-    <p class="muted" id="rmsg" role="status" style="margin:10px 0;min-height:42px">${t.pick}</p>
+    <p class="muted" id="rmsg" role="status" style="margin:10px 0;min-height:42px">${t.pick}</p>${talkBox()}<p id="rnow" style="font-weight:700;margin-bottom:10px;min-height:24px"></p>
     <div class="two"><button type="button" class="btn btn-ghost" data-r="pause">${t.pause}</button><button type="button" class="btn btn-ghost" data-r="skip">${m.skip}</button></div>
     <button type="button" class="btn btn-ghost" data-r="stop">${m.stop}</button>
+    ${canSay() ? `<button type="button" class="back" id="rsay"></button><br>` : ''}
     <button type="button" class="back" id="roff" style="text-decoration:underline">${t.off}</button>`);
   sheetLangs(() => openRemote(false));
-  const box = $('.sheet'), say = x => { if (box.isConnected) $('#rmsg').textContent = x; };
+  const box = $('.sheet'), tell = x => { if (box.isConnected) $('#rmsg').textContent = x; };
   const send = async (msg, ok) => {
     let r;
-    try { r = await tvCall(Object.assign({ tv: 'send', phone: remote, lang: vlang }, msg)); } catch(e){ say(t.net); return; }
-    if (r.gone){ setRemote(''); say(t.gone); box.querySelectorAll('[data-r],#rplay,#roff').forEach(b => { b.disabled = true; }); return; }
-    if (ok) say(ok);
+    try { r = await tvCall(Object.assign({ tv: 'send', phone: remote, lang: vlang }, msg)); } catch(e){ tell(t.net); return; }
+    if (r.gone){ setRemote(''); stopShadow(); tell(t.gone); box.querySelectorAll('[data-r],#rplay,#roff').forEach(b => { b.disabled = true; }); return; }
+    if (ok) tell(ok);
   };
-  const start = () => send({ moves: names.map(x => x.id) }, t.sent);
-  $('#rplay').addEventListener('click', start);
-  box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => send({ cmd: b.dataset.r })));
-  $('#roff').addEventListener('click', () => { tvCall({ tv: 'bye', phone: remote }).catch(() => {}); setRemote(''); $('#tvclose').click(); });
+  const start = () => { unlockSpeech(); send({ moves: names.map(x => x.id) }, t.sent); startShadow(names, send); };
+  $('#rplay').addEventListener('click', start); bindTalk();
+  if ($('#rsay')){ const mark = () => { $('#rsay').innerHTML = sayIcon() + ' ' + VO[L()][sayOn ? 'on' : 'off']; }; mark(); $('#rsay').addEventListener('click', () => { sayOn = !sayOn; try { localStorage.setItem(SAY_KEY, sayOn ? '1' : '0'); } catch(e){} hush(); mark(); }); }
+  box.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { if (shadow && W && !W.done) W.act(b.dataset.r); else send({ cmd: b.dataset.r }); }));
+  $('#roff').addEventListener('click', () => { tvCall({ tv: 'bye', phone: remote }).catch(() => {}); setRemote(''); stopShadow(); $('#tvclose').click(); });
   if (play) start();
 }
 
 // TV side
-let link = null, linkRun = 0, solo = false, asked = 0;
+// live holds every link that is still listened to: a connected phone keeps working while a new code is on screen.
+let link = null, live = [], solo = false, asked = 0;
 // QR code, version 3, error level M, for up to 42 characters.
 function qr(text){
   const N = 29, bytes = Array.from(text, c => c.charCodeAt(0)), bits = [], put = (v, n) => { while (n--) bits.push(v >> n & 1); };
@@ -1360,43 +1368,78 @@ function renderLink(){
   const t = RC[L()];
   stopTimer();
   view.innerHTML = `<div class="tvlink"><div class="brand">Laufglut</div>${link.paired
-    ? `<div><h1>${t.tvon} ✓</h1><p>${t.tvp}</p></div>`
+    ? `<div><h1>${t.tvon} ✓</h1><p>${t.tvp}</p><p class="muted" style="margin-top:2vh">${t.lost}</p></div>`
     : `<div class="tvqr">${qr('https://laufglut.de/?k=' + link.token)}<div><h1>${t.tvh}</h1><p>${t.tvn}</p><p class="tvnum">${link.code.slice(0, 3)} ${link.code.slice(3)}</p></div></div>`}
-    <button type="button" class="btn btn-ghost" id="tvsolo">${t.tvk}</button></div>`;
+    <div class="tvrow">${link.paired ? `<button type="button" class="btn btn-ghost" id="tvnew">${t.fresh}</button>` : ''}<button type="button" class="btn btn-ghost" id="tvsolo">${t.tvk}</button></div></div>`;
   view.prepend(langRow(renderLink));
   $('#tvsolo').addEventListener('click', () => { solo = true; tvHome(); });
-  $('#tvsolo').focus();
+  if (link.paired){ $('#tvnew').addEventListener('click', newLink); $('#tvnew').focus(); } else $('#tvsolo').focus();
 }
 async function newLink(){
-  const run = ++linkRun;
   let r;
   asked = Date.now();
   try { r = await tvCall({ tv: 'new' }); } catch(e){ return; }
-  if (run !== linkRun || !r.id) return;
-  link = { id: r.id, token: r.token, code: r.code, seq: 0, paired: false };
+  if (!r.id) return;
+  live = live.filter(l => l.paired);
+  link = { id: r.id, token: r.token, code: r.code, seq: 0, paired: false, last: Date.now() };
+  live.push(link);
   if (!tick) tvHome();
-  pollLink(run);
+  pollLink(link);
 }
-async function pollLink(run){
+// A reload of the TV page must not lose the phone.
+const TV_KEEP = 'foulx.tvlink.v1';
+function keepLink(l){ try { l ? localStorage.setItem(TV_KEEP, JSON.stringify({ id: l.id, seq: l.seq })) : localStorage.removeItem(TV_KEEP); } catch(e){} }
+async function startLink(){
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(TV_KEEP)); } catch(e){}
+  if (old && old.id){
+    let r = null;
+    try { r = await tvCall({ tv: 'poll', id: old.id, seq: old.seq }); } catch(e){}
+    if (r && r.paired){
+      link = { id: old.id, seq: r.seq, paired: true, last: Date.now() }; live = [link]; keepLink(link);
+      if (VT[r.lang]){ vlang = r.lang; document.documentElement.lang = L(); }
+      if (!tick) tvHome();
+      pollLink(link);
+      return;
+    }
+    if (r) keepLink(null);
+  }
+  newLink();
+}
+function dropLink(l){
+  live = live.filter(x => x !== l);
+  if (link !== l) return;
+  link = live[0] || null;
+  if (link) link.last = Date.now();
+  if (!tick) tvHome();
+}
+async function pollLink(l){
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  while (run === linkRun){
-    await wait(link.paired ? 1500 : 2500);
+  const take = () => { live = [l]; link = l; solo = false; l.last = Date.now(); keepLink(l); };
+  while (live.includes(l)){
+    await wait(l.paired ? 1500 : 2500);
     if (document.hidden) continue;
     // Nobody connected for 20 minutes: stop asking. The button brings a new code.
-    if (!link.paired && Date.now() - asked > 12e5){ dropLink(); return; }
+    if (!l.paired && Date.now() - l.last > 12e5){ dropLink(l); return; }
+    if (tick) l.last = Date.now();
+    // The phone has been quiet for 3 minutes, maybe its page was closed: show a code again.
+    if (l.paired && link === l && !solo && Date.now() - l.last > 18e4){ l.last = Date.now(); newLink(); }
     let r;
-    try { r = await tvCall({ tv: 'poll', id: link.id, seq: link.seq }); } catch(e){ await wait(4000); continue; }
-    if (run !== linkRun) return;
-    if (r.gone){ const was = link.paired; dropLink(); if (was) { solo = false; newLink(); } return; }
-    if (r.lang && VT[r.lang] && r.lang !== vlang && !tick){ vlang = r.lang; document.documentElement.lang = L(); if (link.paired) tvHome(); }
-    if (r.paired && !link.paired){ link.paired = true; solo = false; if (!tick) tvHome(); }
-    if (r.seq > link.seq){ link.seq = r.seq; tvDo(r.msg || {}); }
+    try { r = await tvCall({ tv: 'poll', id: l.id, seq: l.seq }); } catch(e){ await wait(4000); continue; }
+    if (!live.includes(l)) return;
+    if (r.gone){ if (l.paired) keepLink(null); const was = l.paired && link === l; dropLink(l); if (was && !link){ solo = false; newLink(); } return; }
+    let draw = false;
+    if (r.paired && !l.paired){ l.paired = true; take(); draw = true; }
+    if (r.seq > l.seq){ l.seq = r.seq; if (link !== l) draw = true; take(); }
+    else r.msg = null;
+    if (link === l && r.lang && VT[r.lang] && r.lang !== vlang && !tick){ vlang = r.lang; document.documentElement.lang = L(); draw = true; }
+    if (draw && !tick) tvHome();
+    if (r.msg) tvDo(r.msg);
   }
 }
-function dropLink(){ linkRun++; link = null; if (!tick) tvHome(); }
 function tvDo(msg){
   const list = (msg.moves || []).map(moveById).filter(Boolean).slice(0, 12);
-  if (list.length){ startTimer(list); return; }
+  if (list.length){ startTimer(list, true); return; } // the phone speaks
   const b = { pause: '#tpause', skip: '#tskip', stop: '#tstop' }[msg.cmd], e = b && ($(b) || msg.cmd === 'stop' && $('#tend'));
   if (e) e.click();
 }
@@ -1413,7 +1456,7 @@ function renderTv(){
   view.querySelector('.tvhome').before(langRow(() => tvAgain(() => {})));
   if (link || Date.now() - asked > 6e4) {
     $('#tvstart').insertAdjacentHTML('afterend', `<button type="button" class="btn btn-ghost" id="tvphone">${RC[l].again}</button>`);
-    $('#tvphone').addEventListener('click', () => { solo = false; if (link) tvHome(); else newLink(); });
+    $('#tvphone').addEventListener('click', () => { solo = false; if (link && !link.paired) tvHome(); else newLink(); });
   }
   view.querySelectorAll('.body .mus').forEach(g => g.classList.toggle('on', g.dataset.a === area));
   view.querySelectorAll('.body .mus, .chips [data-a]').forEach(b => b.addEventListener('click', () => tvAgain(() => {
@@ -1444,7 +1487,7 @@ function tvKeys(e){
   }
   const all = Array.from(view.querySelectorAll('button')), cur = document.activeElement;
   e.preventDefault();
-  if (!all.includes(cur)){ if (all.length) (view.querySelector('#tvstart') || view.querySelector('#tvsolo') || all[0]).focus(); return; }
+  if (!all.includes(cur)){ if (all.length) (view.querySelector('#tvstart') || view.querySelector('#tvnew') || view.querySelector('#tvsolo') || all[0]).focus(); return; }
   const c = r => [r.left + r.width / 2, r.top + r.height / 2], a = cur.getBoundingClientRect(), p = c(a);
   let best = null, min = 1e9;
   all.forEach(b => {
@@ -1460,7 +1503,7 @@ function startTv(){
   document.body.classList.add('tv');
   document.documentElement.lang = L();
   document.addEventListener('keydown', tvKeys);
-  tvHome(); newLink();
+  tvHome(); startLink();
 }
 
 function renderMoves(){
@@ -1500,9 +1543,206 @@ function renderMove(m){
   bindTv(view, [m]);
 }
 
+// ---------- Spoken commands during a workout ----------
+const VO = {
+  tr:{ on:'Sesli komutlar açık', off:'Sesli komutlar kapalı', first:n => 'Hazır ol. İlk hareket: ' + n + '.', rest:n => 'Şimdi dinlen. Sıradaki hareket: ' + n + '.', go:'Başla!', mid:['Harika gidiyorsun, bırakma!','Yarısı bitti, devam!','Güçlüsün, nefesini tutma!'], ten:'Son on saniye, dayan!', cheer:['Süper iş!','Aferin sana!','İşte bu!'], how:'Nasıl gidiyor?', nx:n => 'Sıradaki hareket: ' + n + '.', last:'Bu son hareket. Az kaldı!', ok:'Tamam.', next:'Tamam, geçiyoruz.', pause:'Tamam, bekliyorum. Hazır olunca devam de.', after:'Bitti! Harika iş çıkardın. Tekrar mı yapalım, yoksa başka bir bölgeye mi geçelim?', which:'Hangi bölge? Mesela karın, bacak ya da sırt.', bye:'Tamam, bugünlük bu kadar. Kendine iyi bak, yine bekliyorum!', pain:'Hemen duralım. Ağrı varken bu hareketi yapma. Otur ve sakin nefes al. Ağrı geçmezse ya da artarsa doktora git. Göğsün ağrıyorsa ya da nefes alamıyorsan hemen 112’yi ara. Tamamen iyi hissedersen başka bir bölge için hafif bir hareket seçebiliriz.', talk:'Koçla konuş', hint:'Dokun ve “sonraki”, “dur”, “devam” de ya da koça bir şey sor.' },
+  de:{ on:'Sprachansagen an', off:'Sprachansagen aus', first:n => 'Mach dich bereit. Erste Übung: ' + n + '.', rest:n => 'Jetzt Pause. Nächste Übung: ' + n + '.', go:'Los!', mid:['Du machst das super, bleib dran!','Die Hälfte ist geschafft, weiter so!','Stark! Atme ruhig weiter!'], ten:'Noch zehn Sekunden, halt durch!', cheer:['Super gemacht!','Klasse!','Genau so!'], how:'Wie läuft es?', nx:n => 'Die nächste Übung ist: ' + n + '.', last:'Das ist die letzte Übung. Gleich geschafft!', ok:'Alles klar.', next:'Alles klar, nächste Übung.', pause:'Okay, ich warte. Sag weiter, wenn du bereit bist.', after:'Geschafft! Starke Leistung. Noch einmal, oder nehmen wir einen anderen Bereich?', which:'Welcher Bereich? Zum Beispiel Bauch, Beine oder Rücken.', bye:'Alles klar, das war es für heute. Pass auf dich auf, bis bald!', pain:'Wir hören sofort auf. Mach diese Übung nicht mit Schmerzen. Setz dich und atme ruhig. Wenn der Schmerz bleibt oder stärker wird, geh zum Arzt. Bei Brustschmerzen oder Atemnot ruf sofort 112 an. Wenn es dir wieder ganz gut geht, können wir eine leichte Übung für einen anderen Bereich wählen.', talk:'Mit dem Coach sprechen', hint:'Tippe und sag „nächste“, „Pause“ oder „weiter“ oder stell dem Coach eine Frage.' },
+  en:{ on:'Voice prompts on', off:'Voice prompts off', first:n => 'Get ready. First move: ' + n + '.', rest:n => 'Now rest. Next move: ' + n + '.', go:'Go!', mid:['You are doing great, keep going!','Halfway there, keep it up!','Strong! Keep breathing!'], ten:'Ten seconds left, hold on!', cheer:['Great job!','Well done!','That is it!'], how:'How is it going?', nx:n => 'The next move is: ' + n + '.', last:'This is the last move. Almost done!', ok:'Okay.', next:'Okay, moving on.', pause:'Okay, I will wait. Say continue when you are ready.', after:'Done! Great work. Shall we go again, or pick another area?', which:'Which area? For example abs, legs or back.', bye:'Okay, that is it for today. Take care, see you soon!', pain:'Let us stop right now. Do not do this move while it hurts. Sit down and breathe calmly. If the pain stays or gets worse, see a doctor. If you have chest pain or trouble breathing, call emergency services at once, 112 in Europe. If you feel completely fine again, we can pick a light move for another area.', talk:'Talk to the coach', hint:'Tap and say “next”, “pause” or “continue”, or ask the coach something.' },
+  ru:{ on:'Голосовые подсказки включены', off:'Голосовые подсказки выключены', first:n => 'Приготовься. Первое упражнение: ' + n + '.', rest:n => 'Теперь отдых. Следующее упражнение: ' + n + '.', go:'Начали!', mid:['Отлично идёшь, не сдавайся!','Половина позади, продолжай!','Сильно! Дыши ровно!'], ten:'Ещё десять секунд, держись!', cheer:['Отличная работа!','Молодец!','Вот так!'], how:'Как ты?', nx:n => 'Следующее упражнение: ' + n + '.', last:'Это последнее упражнение. Почти готово!', ok:'Хорошо.', next:'Хорошо, идём дальше.', pause:'Хорошо, я жду. Скажи «продолжай», когда будешь готов.', after:'Готово! Отличная работа. Повторим или выберем другую зону?', which:'Какая зона? Например, пресс, ноги или спина.', bye:'Хорошо, на сегодня всё. Береги себя, до встречи!', pain:'Сразу останавливаемся. Не делай это упражнение через боль. Сядь и дыши спокойно. Если боль не проходит или усиливается, обратись к врачу. При боли в груди или нехватке воздуха сразу звони 112. Если станет совсем хорошо, выберем лёгкое упражнение для другой зоны.', talk:'Поговорить с тренером', hint:'Нажми и скажи «дальше», «пауза» или «продолжай» или задай тренеру вопрос.' },
+  fr:{ on:'Annonces vocales activées', off:'Annonces vocales désactivées', first:n => 'Prépare-toi. Premier exercice : ' + n + '.', rest:n => 'Maintenant, repos. Exercice suivant : ' + n + '.', go:'C’est parti !', mid:['Tu gères, continue !','Déjà la moitié, on ne lâche rien !','Super ! Respire bien !'], ten:'Encore dix secondes, tiens bon !', cheer:['Beau travail !','Bravo !','C’est ça !'], how:'Comment ça va ?', nx:n => 'L’exercice suivant est : ' + n + '.', last:'C’est le dernier exercice. Tu y es presque !', ok:'D’accord.', next:'D’accord, on passe au suivant.', pause:'D’accord, j’attends. Dis « continue » quand tu veux reprendre.', after:'Terminé ! Très beau travail. On recommence, ou on change de zone ?', which:'Quelle zone ? Par exemple les abdos, les jambes ou le dos.', bye:'D’accord, c’est tout pour aujourd’hui. Prends soin de toi, à bientôt !', pain:'On s’arrête tout de suite. Ne fais pas cet exercice si tu as mal. Assieds-toi et respire calmement. Si la douleur persiste ou augmente, consulte un médecin. En cas de douleur dans la poitrine ou de difficulté à respirer, appelle tout de suite le 112. Quand tu te sens tout à fait bien, on peut choisir un exercice léger pour une autre zone.', talk:'Parler au coach', hint:'Touche et dis « suivant », « pause » ou « continue », ou pose une question au coach.' },
+  uk:{ on:'Голосові підказки ввімкнено', off:'Голосові підказки вимкнено', first:n => 'Приготуйся. Перша вправа: ' + n + '.', rest:n => 'Тепер відпочинок. Наступна вправа: ' + n + '.', go:'Почали!', mid:['Чудово, не здавайся!','Половину зроблено, продовжуй!','Сильно! Дихай рівно!'], ten:'Ще десять секунд, тримайся!', cheer:['Чудова робота!','Молодець!','Саме так!'], how:'Як ти?', nx:n => 'Наступна вправа: ' + n + '.', last:'Це остання вправа. Майже готово!', ok:'Добре.', next:'Добре, йдемо далі.', pause:'Добре, я чекаю. Скажи «продовжуй», коли будеш готовий.', after:'Готово! Чудова робота. Повторимо чи виберемо іншу зону?', which:'Яка зона? Наприклад, прес, ноги або спина.', bye:'Добре, на сьогодні все. Бережи себе, до зустрічі!', pain:'Одразу зупиняємося. Не роби цю вправу через біль. Сядь і дихай спокійно. Якщо біль не минає або посилюється, звернися до лікаря. Якщо болить у грудях або важко дихати, одразу телефонуй 112. Коли стане зовсім добре, виберемо легку вправу для іншої зони.', talk:'Поговорити з тренером', hint:'Натисни й скажи «далі», «пауза» або «продовжуй» чи постав тренеру запитання.' },
+  it:{ on:'Annunci vocali attivi', off:'Annunci vocali disattivati', first:n => 'Preparati. Primo esercizio: ' + n + '.', rest:n => 'Ora riposa. Prossimo esercizio: ' + n + '.', go:'Via!', mid:['Stai andando alla grande, non mollare!','Sei a metà, continua così!','Forte! Continua a respirare!'], ten:'Ancora dieci secondi, resisti!', cheer:['Ottimo lavoro!','Bravissimi!','Così si fa!'], how:'Come va?', nx:n => 'Il prossimo esercizio è: ' + n + '.', last:'Questo è l’ultimo esercizio. Ci sei quasi!', ok:'Va bene.', next:'Va bene, andiamo avanti.', pause:'Va bene, aspetto. Di’ «continua» quando sei a posto.', after:'Finito! Ottimo lavoro. Lo rifacciamo o cambiamo zona?', which:'Quale zona? Per esempio addominali, gambe o schiena.', bye:'Va bene, per oggi basta. Abbi cura di te, a presto!', pain:'Fermiamoci subito. Non fare questo esercizio se hai dolore. Siediti e respira con calma. Se il dolore non passa o peggiora, vai dal medico. In caso di dolore al petto o difficoltà a respirare chiama subito il 112. Quando stai di nuovo bene, possiamo scegliere un esercizio leggero per un’altra zona.', talk:'Parla con il coach', hint:'Tocca e di’ «prossimo», «pausa» o «continua», oppure fai una domanda al coach.' }
+};
+const SAY_KEY = 'foulx.say.v1';
+let sayOn = true, saying = false;
+try { sayOn = localStorage.getItem(SAY_KEY) !== '0'; } catch(e){}
+const canSay = () => !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+function hush(){ if (saying){ saying = false; speechSynthesis.cancel(); } }
+// Devices without a voice for the language stay silent; the text and the beeps are always there.
+function say(text){
+  if (!sayOn || !canSay()) return;
+  try {
+    const all = speechSynthesis.getVoices(), own = all.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(L()));
+    if (all.length && !own.length) return;
+    hush();
+    const u = new SpeechSynthesisUtterance(text), voice = own.find(v => /natural|google|premium|enhanced/i.test(v.name)) || own[0];
+    u.lang = vlang; u.rate = 1.05; if (voice) u.voice = voice;
+    window._say = u; saying = true; speechSynthesis.speak(u);
+  } catch(e){}
+}
+const sayIcon = () => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${sayOn ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+
+
+// ---------- Trainer during a workout ----------
+// Short commands are understood on the device, so they are instant and use no question. Everything else goes to the coach.
+const CMD = {
+  tr:{ next:'sonraki sıradaki geç geçelim atla bitti bitirdim tamamladım', pause:'dur duralım duraklat bekle mola', go:'devam başla başlat başlayalım hazırım', stop:'bitir bitirelim kapat yeter hayır', again:'tekrar yeniden baştan', ask:'ne nedir hangi hangisi neydi' },
+  de:{ next:'nächste nächster nächstes überspringen fertig geschafft', pause:'pause stopp stop warte halt', go:'weiter los start starten bereit', stop:'beenden ende schluss nein', again:'nochmal wiederholen', ask:'was welche welches' },
+  en:{ next:'next skip done finished', pause:'pause wait hold stop', go:'continue resume go start ready', stop:'finish end quit no', again:'again repeat', ask:"what which what's" },
+  ru:{ next:'следующее следующий дальше пропустить готово сделал сделала', pause:'пауза стоп подожди', go:'продолжить продолжай продолжаем начать начали поехали', stop:'закончить закончим хватит нет', again:'ещё снова повтори повторить повторим', ask:'какое какой что' },
+  fr:{ next:'suivant suivante passe passer fini', pause:'pause attends stop', go:'continue reprends reprendre commence prêt', stop:'terminer termine arrête non', again:'encore recommence recommencer répète', ask:'quel quelle quoi' },
+  uk:{ next:'наступна наступну далі пропустити готово зробив зробила', pause:'пауза стоп зачекай', go:'продовжити продовжуй почали почати', stop:'закінчити досить ні', again:'ще знову повтори повторимо', ask:'яка яку що' },
+  it:{ next:'prossimo successivo avanti salta finito fatto', pause:'pausa aspetta ferma stop', go:'continua riprendi via inizia', stop:'termina finisci basta no', again:'ancora ripeti rifacciamo', ask:'qual quale cosa che' }
+};
+const DIZZY = 'başım dönüyor|baş dönmesi|nefes alam|nefesim|schwindel|atemnot|keine luft|dizzy|breathe|кружится|задыха|нечем дышать|vertige|tête qui tourne|respirer|паморочит|задиха|gira la testa|capogir|respirare';
+const words = q => q.toLocaleLowerCase(L()).split(/[\s.,!?;:"“”«»]+/).filter(Boolean);
+function command(q){
+  const w = words(q), c = CMD[L()], has = k => c[k].split(' ').some(x => w.includes(x));
+  if (says(q.toLocaleLowerCase(L()), HURT + '|' + DIZZY)) return 'pain';
+  if (w.length > 6) return '';
+  if (has('next') && has('ask')) return 'what';
+  if (has('ask')) return '';
+  return w.length > 4 ? '' : ['pause', 'stop', 'again', 'next', 'go'].find(has) || '';
+}
+// "abs", "legs"... said after a workout
+function areaIn(q){
+  const w = words(q), hit = a => words(a.n[L()]).some(n => { const s = n.slice(0, Math.max(3, Math.min(5, n.length - 1))); return n.length > 2 && w.some(x => x.startsWith(s)); });
+  return AREAS.find(hit);
+}
+// W is the running workout, on this phone or on the TV: { list, k, steps, paused, done, act(cmd), start(list) }
+let W = null, talkOn = false, waiting = '', turn = 0;
+const nameOf = m => m.n[L()].replace(/\s*\(.*\)/, '');
+function cueStep(p, quiet){
+  if (quiet) return;
+  const v = VO[L()];
+  if (!p.rest){ tellLine(v.go); return; }
+  tellLine((p.i ? v.cheer[turn++ % 3] + ' ' + v.rest(nameOf(p.m)) : v.first(nameOf(p.m))) + ' ' + p.m.h[L()][0] + (p.i && talkOn ? ' ' + v.how : ''), p.i && talkOn);
+}
+function cueTick(p, s, quiet){
+  if (quiet || p.rest || p.s < 25) return;
+  const v = VO[L()];
+  if (s === Math.round(p.s / 2)) tellLine(p.i % 2 ? p.m.h[L()][2] || v.mid[0] : v.mid[turn % 3]);
+  if (s === 10) tellLine(v.ten);
+}
+// Says a line. While the phone is listening the microphone is closed for the line and opened again. listenAfter: the trainer asked something.
+function tellLine(text, listenAfter){
+  if (vstate === 'speaking' || vstate === 'thinking') return;
+  if (vstate === 'listening'){ if (sayOn && rec){ waiting = text; try { rec.abort(); } catch(e){} } return; }
+  if (!listenAfter || !SR || !coachOk){ say(text); return; }
+  const id = session;
+  sayThen(text).then(() => { if (id === session && vstate === 'idle' && W && talkOn) workChat(session, 1); });
+}
+function sayThen(text){
+  say(text);
+  if (!saying || !window._say) return Promise.resolve();
+  return new Promise(r => { const t = setTimeout(r, 4000 + text.length * 110); window._say.onend = window._say.onerror = () => { clearTimeout(t); saying = false; r(); }; });
+}
+function workContext(){
+  if (!W) return '';
+  const p = W.steps[Math.min(W.k, W.steps.length - 1)];
+  return '[The user is in the middle of a workout' + (W.done ? ' that just ended' : '. Move ' + (p.i + 1) + ' of ' + W.list.length + ': ' + p.m.n.en + ', ' + (p.rest ? 'resting' : 'doing it now')) + '. Be the trainer next to them: at most 30 words, energetic. If it is too hard, give an easier way to do it. If something hurts, tell them to stop and see a doctor if it stays. Do not mention this note.]\n';
+}
+async function workChat(id, tries){
+  let misses = 0;
+  while (id === session && W){
+    setVoice('listening');
+    let q;
+    try { q = await listen(id); }
+    catch (e){ if (id === session){ talkOn = false; setVoice('idle', /not-allowed|audio-capture/.test(e.message) ? VT[vlang].denied : /network|service|language/.test(e.message) ? VT[vlang].unsupported : VT[vlang].nothing); } return; }
+    if (id !== session || !W) return;
+    if (waiting && !q){ const x = waiting; waiting = ''; await sayThen(x); continue; }
+    waiting = '';
+    if (!q){ if (++misses >= tries){ setVoice('idle'); return; } continue; }
+    misses = 0;
+    const v = VO[L()], cmd = command(q), place = W.done ? areaIn(q) : null;
+    let a = '', more = false;
+    if (cmd === 'pain'){ if (!W.done && !W.paused) W.act('pause'); a = v.pain; more = true; }
+    else if (place){ area = place.id; const list = pickMoves().list, start = W.start; setVoice('idle'); start(list); return; }
+    else if (W.done){
+      if (cmd === 'again'){ const s = W.start, list = W.list; setVoice('idle'); s(list); return; }
+      if (cmd === 'stop' || cmd === 'pause'){ a = v.bye; }
+      else if (cmd){ a = v.which; more = true; }
+    }
+    else if (cmd === 'what'){ const n = W.steps[W.k].rest ? W.steps[W.k] : W.steps[W.k + 1]; a = n ? v.nx(nameOf(n.m)) : v.last; }
+    else if (cmd === 'pause'){ if (!W.paused) W.act('pause'); a = v.pause; more = true; }
+    else if (cmd === 'go'){ if (W.paused) W.act('pause'); else if (W.steps[W.k].rest) W.act('skip'); setVoice('idle'); return; }
+    else if (cmd === 'next'){ setVoice('idle'); W.act('next'); return; }
+    else if (cmd === 'again'){ setVoice('idle'); W.act('again'); return; }
+    else if (cmd === 'stop'){ setVoice('idle'); W.act('stop'); say(v.bye); return; }
+    if (!a){
+      setVoice('thinking');
+      try { a = await coachReply(q); } catch (e){ if (id === session) setVoice('idle', VT[vlang].net); return; }
+      if (id !== session) return;
+      more = true;
+    }
+    addBubble('coach', a);
+    setVoice('speaking', a);
+    await speak(a, vlang);
+    if (id !== session) return;
+    if (!more){ setVoice('idle'); return; }
+  }
+  if (id === session) setVoice('idle');
+}
+const talkBox = () => SR ? `<div class="wtalk"><button type="button" class="mic" id="wmic" data-state="idle">${MIC}</button><div><strong>${VO[L()].talk}</strong><p class="muted" id="wstat" role="status">${VO[L()].hint}</p></div></div>` : '';
+function bindTalk(){
+  const b = $('#wmic'); if (!b) return;
+  b.setAttribute('aria-label', VO[L()].talk);
+  b.addEventListener('click', () => {
+    if (vstate === 'listening'){ if (rec) rec.stop(); return; }
+    if (vstate === 'thinking') return;
+    hush(); stopVoice();
+    withConsent(() => { unlockSpeech(); talkOn = true; workChat(session, 2); });
+  });
+}
+function finishWork(quiet){
+  if (!W || quiet) return;
+  W.done = true;
+  if (talkOn && SR && coachOk) tellLine(VO[L()].after, true); else say(MT[L()].done);
+}
+
+// The phone counts along with the TV, so the trainer speaks from the phone.
+let shadow = null, shWake = null;
+function stopShadow(){
+  if (!shadow) return;
+  clearInterval(shadow); shadow = null; W = null; talkOn = false; hush();
+  if (shWake){ shWake.release().catch(() => {}); shWake = null; }
+}
+function workSteps(list){
+  const steps = [];
+  list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 5 }); steps.push({ m, i, s: m.work }); });
+  return steps;
+}
+function startShadow(list, send){
+  const keep = talkOn;
+  stopShadow(); stopTimer(); talkOn = keep;
+  const steps = workSteps(list);
+  let end = 0, left = 0, last = -1;
+  const show = () => {
+    const p = steps[W.k];
+    end = Date.now() + p.s * 1000; last = -1;
+    if ($('#rnow')) $('#rnow').textContent = nameOf(p.m) + ' ' + (p.i + 1) + '/' + list.length + (p.rest ? ' · ' + (p.i ? HT[L()].rest : MT[L()].ready) : '');
+    cueStep(p);
+  };
+  const step = () => {
+    if (++W.k < steps.length){ show(); return; }
+    clearInterval(shadow); shadow = -1;
+    if ($('#rnow')) $('#rnow').textContent = MT[L()].done;
+    finishWork();
+  };
+  W = { list, steps, k: 0, paused: false, done: false,
+    start: l => { shown = l; send({ moves: l.map(x => x.id) }); startShadow(l, send); if ($('#rlist')) $('#rlist').textContent = l.map(x => x.n[L()]).join(' · '); },
+    act: c => {
+      if (W.done) return;
+      if (c === 'pause'){ W.paused = !W.paused; if (W.paused) left = end - Date.now(); else end = Date.now() + left; hush(); send({ cmd: 'pause' }); }
+      if (c === 'skip'){ W.paused = false; send({ cmd: 'skip' }); step(); }
+      if (c === 'next'){ const i = steps[W.k].i + 1; if (i >= list.length){ send({ cmd: 'stop' }); W.k = steps.length - 1; step(); } else jump(i); }
+      if (c === 'again') jump(steps[W.k].i);
+      if (c === 'stop'){ send({ cmd: 'stop' }); stopShadow(); if ($('#rnow')) $('#rnow').textContent = ''; }
+    } };
+  // The TV knows start, pause, skip and stop. A jump is a new start with the rest of the list.
+  const jump = i => W.start(list.slice(i));
+  setTimeout(() => { if (!W || W.steps !== steps) return; show(); shadow = setInterval(() => {
+    if (!W || W.steps !== steps || W.paused) return;
+    const s = Math.ceil(Math.max(0, end - Date.now()) / 1000);
+    if (s !== last){ last = s; cueTick(steps[W.k], s); }
+    if (s <= 0) step();
+  }, 250); }, 1000);
+  shadow = shadow || -1;
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (shadow) shWake = w; else w.release(); }).catch(() => {});
+}
 let tick = null, wake = null, audio = null;
 function stopTimer(){
-  clearInterval(tick); tick = null;
+  clearInterval(tick); tick = null; hush(); if (!shadow) W = null;
   if (wake){ wake.release().catch(() => {}); wake = null; }
 }
 function beep(f, d = 0.15){
@@ -1511,17 +1751,20 @@ function beep(f, d = 0.15){
   o.frequency.value = f; g.gain.setValueAtTime(0.25, n); g.gain.exponentialRampToValueAtTime(0.001, n + d);
   o.connect(g).connect(audio.destination); o.start(n); o.stop(n + d);
 }
-function startTimer(list){
-  stopTimer();
-  stopVoice();
+function startTimer(list, quiet){
+  const keep = talkOn;
+  stopShadow(); stopTimer();
+  stopVoice(); talkOn = keep;
   const l = L(), t = MT[l], back = TV || list.length > 1 ? goBack : () => renderMove(list[0]);
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch(e){ audio = null; }
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (tick) wake = w; else w.release(); }).catch(() => {});
-  const steps = [];
-  list.forEach((m, i) => { steps.push({ m, i, rest: true, s: i ? 20 : 5 }); steps.push({ m, i, s: m.work }); });
+  const steps = workSteps(list);
   view.innerHTML = `<h1 id="tn"></h1><div class="shot" id="tp"></div><p class="phase" id="tf" role="status"></p><p class="clock" id="tc"></p><div class="bar"><b id="tb"></b></div>
-    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button></div><button class="btn btn-ghost" id="tstop">${t.stop}</button><ol class="how" id="th"></ol>`;
+    <div class="two"><button class="btn btn-secondary" id="tpause">${t.pause}</button><button class="btn btn-ghost" id="tskip">${t.skip}</button>${canSay() ? `<button type="button" class="btn btn-ghost" id="tsay"></button>` : ''}</div><button class="btn btn-ghost" id="tstop">${t.stop}</button>${TV ? '' : talkBox()}<ol class="how" id="th"></ol>`;
+  bindTalk();
   if (TV) $('#tpause').focus();
+  const mark = () => { const b = $('#tsay'), x = VO[l][sayOn ? 'on' : 'off']; b.innerHTML = sayIcon(); b.setAttribute('aria-label', x); b.title = x; };
+  if ($('#tsay')){ mark(); $('#tsay').addEventListener('click', () => { sayOn = !sayOn; try { localStorage.setItem(SAY_KEY, sayOn ? '1' : '0'); } catch(e){} hush(); mark(); }); }
   window.scrollTo(0, 0);
   let k = 0, end = 0, left = 0, paused = false, last = -1;
   function show(){
@@ -1529,31 +1772,41 @@ function startTimer(list){
     $('#tn').textContent = p.m.n[l] + (list.length > 1 ? '  ' + (p.i + 1) + t.of + list.length : '');
     $('#tp').innerHTML = figure(p.m.id, p.m.n[l]); $('#th').innerHTML = p.m.h[l].map(x => `<li>${x}</li>`).join(''); runFigures();
     $('#tf').textContent = p.rest ? (p.i ? t.rest + ' ' + p.m.n[l] : t.ready) : t.work;
-    end = Date.now() + p.s * 1000; last = -1; draw();
+    end = Date.now() + p.s * 1000; last = -1; W.k = k; W.paused = false;
+    cueStep(p, quiet); draw();
   }
   function draw(){
     const p = steps[k], ms = Math.max(0, end - Date.now()), s = Math.ceil(ms / 1000);
     $('#tc').textContent = s;
     $('#tb').style.width = (100 - ms / (p.s * 10)) + '%';
-    if (s !== last){ last = s; if (s > 0 && s <= 3) beep(600); }
+    if (s !== last){ last = s; if (s > 0 && s <= 3) beep(600); cueTick(p, s, quiet); }
     if (ms <= 0) next();
   }
   function next(){
     beep(steps[k].rest ? 1000 : 440, 0.4);
     if (++k < steps.length){ show(); return; }
-    stopTimer();
-    view.innerHTML = `<div class="loading"><h1>${t.done}</h1><button class="btn btn-primary" id="tend" style="color:#0A0A0A">${t.back}</button></div>`;
-    $('#tend').addEventListener('click', goBack); if (TV) $('#tend').focus();
+    const w = W; stopTimer(); W = w;
+    view.innerHTML = `<div class="loading"><h1>${t.done}</h1>${TV ? '' : talkBox()}<button class="btn btn-primary" id="tend" style="color:#0A0A0A">${t.back}</button></div>`;
+    $('#tend').addEventListener('click', () => { W = null; talkOn = false; stopVoice(); goBack(); }); if (TV) $('#tend').focus();
+    bindTalk(); finishWork(quiet);
   }
   const run = () => { clearInterval(tick); tick = setInterval(draw, 200); };
   $('#tpause').addEventListener('click', () => {
     paused = !paused;
-    if (paused){ left = end - Date.now(); clearInterval(tick); }
+    W.paused = paused;
+    if (paused){ left = end - Date.now(); clearInterval(tick); hush(); }
     else { end = Date.now() + left; run(); }
     $('#tpause').textContent = paused ? t.go : t.pause;
   });
   $('#tskip').addEventListener('click', () => { if (paused){ paused = false; $('#tpause').textContent = t.pause; run(); } next(); });
-  $('#tstop').addEventListener('click', () => { stopTimer(); back(); });
+  $('#tstop').addEventListener('click', () => { stopTimer(); stopVoice(); talkOn = false; back(); });
+  W = { list, steps, k: 0, paused: false, done: false, start: l => startTimer(l),
+    act: c => {
+      if (c === 'pause') $('#tpause').click();
+      if (c === 'skip') $('#tskip').click();
+      if (c === 'stop') $('#tstop').click();
+      if (c === 'next' || c === 'again'){ const i = steps[k].i + (c === 'next' ? 1 : 0); if (paused) $('#tpause').click(); k = i < list.length ? i * 2 - 1 : steps.length - 1; next(); }
+    } };
   run(); show();
 }
 
@@ -1736,7 +1989,7 @@ const LEGAL = [
   () => `<h2>1. Verantwortlicher</h2><p>${ownerBlock()}<br>${contact()}</p>
     <h2>2. Kurz gesagt</h2><p>Laufglut braucht kein Konto. Es gibt keine Werbung, keine Analyse-Dienste und keine Cookies von uns. Daten verlassen dein Gerät nur beim Laden der Seite, wenn du den Coach fragst, die Spracheingabe nutzt, ein Video startest oder dein Handy mit dem Fernseher verbindest.</p>
     <h2>3. Aufruf der Seite (GitHub Pages)</h2><p>Die Seite wird bei GitHub, Inc., USA, gehostet. Beim Aufruf verarbeitet GitHub technische Daten, vor allem deine IP-Adresse, und speichert sie aus Sicherheitsgründen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser Interesse ist eine sichere und stabile Seite. Die Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework oder Standardvertragsklauseln. Mehr dazu: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener" target="_blank">Datenschutzerklärung von GitHub</a>.</p>
-    <h2>4. Speicher auf deinem Gerät</h2><p>Die App speichert im Browser: Sprache, gewähltes Gerät, deine Laufpläne und Entwürfe, deine Entscheidung zum Coach, bei Verbindung mit einem Fernseher einen Verbindungsschlüssel und, sobald du den Coach nutzt, eine zufällige Kennung für das Tageslimit. Diese Angaben sind für die gewünschten Funktionen nötig (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Laufpläne löschst du unter „Konto“. Alles löschst du über die Website-Daten deines Browsers.</p>
+    <h2>4. Speicher auf deinem Gerät</h2><p>Die App speichert im Browser: Sprache, gewähltes Gerät, deine Laufpläne und Entwürfe, deine Entscheidung zum Coach, ob Sprachansagen an sind, bei Verbindung mit einem Fernseher einen Verbindungsschlüssel und, sobald du den Coach nutzt, eine zufällige Kennung für das Tageslimit. Diese Angaben sind für die gewünschten Funktionen nötig (§ 25 Abs. 2 Nr. 2 TDDDG, Art. 6 Abs. 1 lit. b DSGVO). Laufpläne löschst du unter „Konto“. Alles löschst du über die Website-Daten deines Browsers.</p>
     <h2>5. KI-Coach</h2><p>Wenn du den Coach nutzt, werden deine Frage, ein kurzer Ausschnitt des laufenden Gesprächs, gewählter Körperbereich und Gerät, die Sprache und die zufällige Kennung übermittelt.</p>
     <ul class="how"><li><strong>Cloudflare, Inc., USA</strong>, leitet die Anfrage weiter. Für das Tageslimit speichern wir dort Zähler unter einem Code, der aus deiner IP-Adresse oder der Kennung berechnet wird. Die Zähler werden nach 48 Stunden gelöscht. Die IP-Adresse selbst speichern wir nicht. Rechtsgrundlage dafür ist Art. 6 Abs. 1 lit. f DSGVO (Schutz vor Missbrauch und Kosten).</li>
     <li><strong>Anthropic Ireland, Limited</strong> erzeugt die Antwort mit einem KI-Modell. Dabei können Daten in den USA verarbeitet werden. Anthropic löscht Eingaben und Antworten nach eigenen Angaben in der Regel innerhalb von 30 Tagen, bei Regelverstößen oder gesetzlichen Pflichten später.</li></ul>
@@ -1759,7 +2012,7 @@ const LEGAL = [
 ];
 function renderLegal(i){
   const t = LT[L()], from = currentTab;
-  stopVoice(); stopTimer(); $('.sheet') && $('.sheet').remove();
+  stopVoice(); stopTimer(); document.querySelectorAll('.sheet').forEach(x => x.remove());
   const ready = OWNER.name && OWNER.street && OWNER.city && OWNER.email;
   view.innerHTML = `<button type="button" class="back">${MT[L()].back}</button><h1>${t.nav[i]}</h1>${ready || i === 3 ? '' : '<p class="error">ENTWURF: Angaben zum Anbieter fehlen.</p>'}
     <div class="card legal"${i === 3 ? '' : ' lang="de"'}>${i === 3 || !t.de ? '' : `<p class="muted" lang="${L()}">${t.de}</p>`}${LEGAL[i]()}${i === 3 ? '' : `<p class="muted">Stand: ${LEGAL_DATE}</p>`}</div>
