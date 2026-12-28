@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Laufglut</title>
+<script>if (/^(tr|de|en|ru|fr|uk|it)/i.test(navigator.language)) { document.documentElement.setAttribute('translate', 'no'); document.write('<meta name="google" content="notranslate">'); }</script>
 <script>if (location.protocol === 'http:' && /(^|\.)laufglut\.de$/.test(location.hostname)) location.replace('https://laufglut.de/' + location.search);</script>
 <meta name="description" content="Laufglut ist dein Sportcoach für die Tasche: Übungen für jede Körperstelle, Laufplan und KI-Coach in 7 Sprachen.">
 <style>
@@ -1192,7 +1193,7 @@ function langRow(redraw){
   [['tr-TR','Türkçe'],['de-DE','Deutsch'],['ru-RU','Русский'],['fr-FR','Français'],['en-US','English'],['uk-UA','Українська'],['it-IT','Italiano']].forEach(([c, t]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.lang = c; b.textContent = t; b.setAttribute('aria-pressed', String(c === vlang));
-    b.addEventListener('click', () => { vlang = c; try { localStorage.setItem(LANG_KEY, c); } catch(e){} redraw(); if (!TV) paintShell(); });
+    b.addEventListener('click', () => { vlang = c; try { localStorage.setItem(LANG_KEY, c); } catch(e){} redraw(); if (!TV) paintShell(); tellLang(); });
     row.appendChild(b);
   });
   return row;
@@ -1259,6 +1260,11 @@ function sheet(html){
   d.addEventListener('click', e => { if (e.target === d) close(); });
   $('#tvclose').addEventListener('click', close); $('#tvclose').focus();
 }
+// A language chosen on the phone also goes to the TV. The TV ignores the unknown move name and only takes the language.
+function tellLang(){
+  if (!TV && remote) tvCall({ tv: 'send', phone: remote, lang: vlang, moves: ['lang'] }).then(r => { if (r.gone) setRemote(''); }).catch(() => {});
+}
+const sheetLangs = again => $('.sheet h2').before(langRow(() => { setTab(currentTab); again(); }));
 // play: the tap was on a "start on TV" button, so the workout goes out at once.
 function openTv(list, play){
   const t = RC[L()];
@@ -1269,6 +1275,7 @@ function openTv(list, play){
     <label class="label" for="tvcode" style="margin-top:16px">${t.num}</label>
     <div class="two"><input id="tvcode" inputmode="numeric" autocomplete="off" maxlength="7"><button type="button" class="btn btn-secondary" id="tvjoin">${t.join}</button></div>
     <p class="error" id="tvmsg" role="alert"></p><p class="muted">${t.note}</p>`);
+  sheetLangs(() => openTv(list, play));
   const go = () => {
     const c = $('#tvcode').value.replace(/\D/g, '');
     if (c.length !== 6){ $('#tvmsg').textContent = t.bad; return; }
@@ -1292,6 +1299,7 @@ function openRemote(play){
     <div class="two"><button type="button" class="btn btn-ghost" data-r="pause">${t.pause}</button><button type="button" class="btn btn-ghost" data-r="skip">${m.skip}</button></div>
     <button type="button" class="btn btn-ghost" data-r="stop">${m.stop}</button>
     <button type="button" class="back" id="roff" style="text-decoration:underline">${t.off}</button>`);
+  sheetLangs(() => openRemote(false));
   const box = $('.sheet'), say = x => { if (box.isConnected) $('#rmsg').textContent = x; };
   const send = async (msg, ok) => {
     let r;
