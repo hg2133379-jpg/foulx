@@ -396,6 +396,7 @@ if (!VT[vlang] && !/^(ru-RU|fr-FR|uk-UA|it-IT)$/.test(vlang)){ const g = navigat
 
 function setVoice(state, msg){
   vstate = state;
+  if (state === 'idle' && !talkOn) closeMic();
   const wm = $('#wmic'), ws = $('#wstat');
   if (wm){ wm.dataset.state = state; ws.textContent = msg || (state === 'idle' ? VO[L()].hint : state === 'listening' ? VO[L()].live : VT[vlang][state]); }
   const mic = $('#mic'); if (!mic) return;
@@ -437,6 +438,7 @@ function setupVoice(){
 function stopVoice(){
   session++;
   if (rec){ try { rec.abort(); } catch(e){} rec = null; }
+  closeMic();
   if (window.speechSynthesis) speechSynthesis.cancel();
   if (endSpeech) endSpeech();
   setVoice('idle');
@@ -451,13 +453,12 @@ function unlockSpeech(){
 let heardAt = 0;
 function listen(id){
   return new Promise((resolve, reject) => {
-    const r = new SR(); rec = r;
-    r.lang = vlang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+    const r = new Ear(); let first = 0; rec = r;
     let text = '', bubble = null, err = '';
     r.onspeechstart = () => { heardAt = Date.now(); };
     r.onresult = e => {
       if (id !== session) return;
-      text = [...e.results].map(x => x[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
+      first = first || Date.now(); text = dropEcho(e.results[0][0].transcript, first);
       if (!text) return;
       heardAt = Date.now();
       if (!bubble) bubble = addBubble('me', text); else bubble.textContent = text;
@@ -1641,7 +1642,7 @@ function cueTick(p, s, quiet){
 function tellLine(text){
   if (vstate === 'speaking' || vstate === 'thinking') return;
   if (vstate === 'listening'){
-    if (sayOn && rec && Date.now() - heardAt > 3500){ waiting = text; try { rec.abort(); } catch(e){} }
+    if (sayOn && Date.now() - heardAt > 3500){ waiting = text; if (rec) try { rec.abort(); } catch(e){} }
     return;
   }
   if (!talkOn || !SR || !coachOk){ say(text); return; }
@@ -1661,13 +1662,13 @@ function workContext(){
 }
 // Listens for the whole workout. It ends when the person turns it off, the workout ends or the phone refuses.
 async function workChat(id, next = ''){
-  let misses = 0, quick = 0;
+  let misses = 0, quick = 0; waiting = '';
   if (audio){ try { audio.close(); } catch(e){} audio = null; } // beeps and microphone disturb each other on phones
   while (id === session && W && talkOn){
     setVoice('listening');
     let q;
     const from = Date.now();
-    try { q = next || await listen(id); next = ''; }
+    try { q = next || (waiting ? '' : await listen(id)); next = ''; }
     catch (e){ if (id === session){ talkOn = false; if (/not-allowed/.test(e.message)) keepTalk(false); setVoice('idle', /not-allowed|audio-capture/.test(e.message) ? VT[vlang].denied : /network|service|language/.test(e.message) ? VT[vlang].unsupported : VT[vlang].nothing); } return; }
     if (id !== session || !W) return;
     if (waiting && !q){ const x = waiting; waiting = ''; next = await duplex(() => sayThen(x), x, id); if (id !== session || !W) return; continue; }
@@ -1733,7 +1734,7 @@ function finishWork(quiet){
 let shadow = null, shWake = null;
 function stopShadow(){
   if (!shadow) return;
-  clearInterval(shadow); shadow = null; W = null; talkOn = false; hush();
+  clearInterval(shadow); shadow = null; W = null; talkOn = false; hush(); setTimeout(() => { if (!talkOn && vstate !== 'listening') closeMic(); }, 300);
   if (shWake){ shWake.release().catch(() => {}); shWake = null; }
 }
 function workSteps(list){
@@ -1780,6 +1781,78 @@ function startShadow(list, send){
   if (navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if (shadow) shWake = w; else w.release(); }).catch(() => {});
 }
 
+// One microphone for the whole talk. Phones play a sound of their own each time the microphone opens or closes,
+// so it stays open between listening, thinking and speaking; listeners only take turns on it.
+let real = null, realAt = 0, segs = [], ear = null, micTimer = 0, coachSaid = '', coachEnd = 0, begun = null;
+function closeMic(){
+  clearTimeout(micTimer);
+  const x = real; real = null; segs = [];
+  if (x) try { x.abort(); } catch(e){}
+}
+function openMic(){
+  const x = new SR(); segs = [];
+  x.lang = vlang; x.interimResults = true; x.continuous = true; x.maxAlternatives = 1;
+  x.onspeechstart = () => { if (x === real && ear && ear.onspeechstart) ear.onspeechstart(); };
+  x.onresult = e => {
+    if (x !== real) return;
+    // Some phones send the growing sentence as several results; only the longest one counts.
+    const list = [];
+    for (const y of e.results){
+      const t = y[0].transcript.replace(/\s+/g, ' ').trim(), last = list[list.length - 1];
+      if (!t) continue;
+      if (last && t.toLowerCase().startsWith(last.toLowerCase())) list[list.length - 1] = t; else list.push(t);
+    }
+    segs = list;
+    if (ear) ear.hear();
+  };
+  x.onerror = e => { if (x === real && ear && ear.onerror) ear.onerror(e); };
+  x.onend = () => { if (x !== real) return; real = null; segs = []; if (ear) ear.finish(); };
+  x.start(); real = x;
+}
+class Ear {
+  start(){
+    clearTimeout(micTimer);
+    if (real && real.lang !== vlang) closeMic();
+    if (!real) openMic();
+    this.seg = segs.length - 1; this.n = segs.length ? segs[this.seg].split(' ').length : 0;
+    this.text = ''; ear = this;
+    // The person began a sentence just as the coach finished: go on from its first word.
+    const b = begun; begun = null;
+    if (b && b.mic === real && Date.now() - b.at < 1200){ this.seg = b.seg; this.n = b.n; this.text = b.text; this.hear(); }
+  }
+  // Remembers the words at the end that are not the coach's.
+  begin(coach){
+    const said = words(coach), i = segs.length - 1, w = i < 0 ? [] : segs[i].split(' ');
+    let n = w.length;
+    while (n > (i === this.seg ? this.n : 0) && !words(w[n - 1]).some(x => said.some(y => alike(x, y)))) n--;
+    begun = n < w.length && Date.now() - this.last < 900 ? { mic: real, at: Date.now(), seg: i, n, text: w.slice(n).join(' ') } : null;
+  }
+  hear(){
+    const w = [];
+    segs.forEach((t, i) => { if (i >= this.seg) w.push(...t.split(' ').slice(i === this.seg ? this.n : 0)); });
+    const t = w.join(' ');
+    if (!t || t === this.text) return;
+    this.text = t; this.last = Date.now();
+    clearTimeout(this.quiet); this.quiet = setTimeout(() => this.finish(), 1100);
+    if (this.onresult) this.onresult({ results: [[{ transcript: t }]] });
+  }
+  finish(){
+    clearTimeout(this.quiet);
+    if (ear !== this) return;
+    ear = null; clearTimeout(micTimer); micTimer = setTimeout(() => { if (!ear) closeMic(); }, 12000);
+    if (this.onend) this.onend();
+  }
+  stop(){ this.finish(); }
+  abort(){ if (ear === this) setTimeout(() => { if (ear === this && this.onerror) this.onerror({ error: 'aborted' }); this.finish(); }, 0); }
+}
+// The last words of the coach can arrive just after it stopped; they are not the person's.
+function dropEcho(text, first){
+  if (first - coachEnd > 600) return text;
+  const tail = words(coachSaid).slice(-6), w = text.split(' ');
+  while (w.length && tail.some(x => alike(words(w[0])[0] || x, x))) w.shift();
+  return w.join(' ');
+}
+
 // ---------- Cutting in ----------
 // The microphone stays open while the coach talks. Words the coach is saying right now are ignored;
 // as soon as the person says something else, the coach stops and listens.
@@ -1818,8 +1891,7 @@ async function duplex(play, text, id){
   const from = Date.now();
   const open = () => {
     if (done || id !== session) return;
-    const x = r = new SR(); let heard = '';
-    x.lang = vlang; x.interimResults = true; x.continuous = false; x.maxAlternatives = 1;
+    const x = r = new Ear(); let heard = '';
     x.onresult = e => {
       if (id !== session || x !== r) return;
       heard = [...e.results].map(y => y[0].transcript).join(' ').replace(/\s+/g, ' ').trim();
@@ -1836,9 +1908,10 @@ async function duplex(play, text, id){
   cutNow = false;
   open();
   await play();
-  done = true;
+  done = true; coachSaid = text; coachEnd = Date.now();
   if (cut && r) await new Promise(ok => { ended = ok; setTimeout(ok, 9000); });
   const old = r; r = null;
+  if (old && !cut) old.begin(text);
   if (old) try { old.abort(); } catch(e){}
   if (rec === old) rec = null;
   cutNow = false;
