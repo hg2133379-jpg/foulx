@@ -337,13 +337,15 @@ function deviceId(){
   } catch (e){ return ''; }
 }
 
+// Set once on the owner's own phone (Dokulia keeps it on the same address).
+function ownerKey(){ try { return JSON.parse(localStorage.getItem('tilma.owner')) || undefined; } catch(e){ return undefined; } }
 async function coachReply(q, again = true){
   let res;
   try {
     res = await fetch(COACH_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: withInfo(q), device: deviceId(), lang: vlang.slice(0, 2) })
+      body: JSON.stringify({ message: withInfo(q), device: deviceId(), owner: ownerKey(), lang: vlang.slice(0, 2) })
     });
   } catch (e){ throw new Error(VT[vlang].net); }
   if (!res.ok) throw new Error(VT[vlang].net);
