@@ -249,6 +249,7 @@ for (const l in MORE) LANG[l] = Object.fromEntries(MORE[l].map((x, i) => [KEYS[i
 const writes = l => !EARS || LANG[l].type;
 const RTL = ['ar', 'fa', 'ur', 'ckb', 'ps'];
 const dir = l => RTL.includes(l) ? 'rtl' : 'ltr';
+const BRIEF = {"tr": "Lütfen kısa cümlelerle konuşun.", "de": "Bitte sprechen Sie in kurzen Sätzen.", "ru": "Пожалуйста, говорите короткими фразами.", "en": "Please speak in short sentences.", "fr": "Parlez par phrases courtes, s’il vous plaît.", "it": "Per favore, parli con frasi brevi.", "uk": "Будь ласка, говоріть короткими реченнями.", "es": "Por favor, hable con frases cortas.", "ar": "من فضلك تكلّم بجمل قصيرة.", "fa": "لطفاً با جمله‌های کوتاه صحبت کنید.", "pl": "Proszę mówić krótkimi zdaniami.", "ro": "Vă rog să vorbiți în propoziții scurte.", "sq": "Ju lutem flisni me fjali të shkurtra.", "bg": "Моля, говорете с кратки изречения.", "sr": "Molim vas, govorite kratkim rečenicama.", "hr": "Molim vas, govorite kratkim rečenicama.", "pt": "Por favor, fale com frases curtas.", "nl": "Spreek alstublieft in korte zinnen.", "el": "Παρακαλώ μιλήστε με σύντομες προτάσεις.", "hu": "Kérem, beszéljen rövid mondatokban.", "cs": "Mluvte prosím v krátkých větách.", "sk": "Hovorte, prosím, v krátkych vetách.", "sv": "Tala gärna i korta meningar.", "vi": "Xin hãy nói từng câu ngắn.", "ur": "براہِ کرم چھوٹے جملوں میں بولیں۔", "hi": "कृपया छोटे वाक्यों में बोलिए।", "zh": "请用短句说话。", "az": "Zəhmət olmasa, qısa cümlələrlə danışın.", "ka": "გთხოვთ, ისაუბროთ მოკლე წინადადებებით.", "ku": "Ji kerema xwe bi hevokên kurt binivîse.", "ckb": "تکایە بە ڕستەی کورت بنووسە.", "ps": "مهرباني وکړئ په لنډو جملو کې ولیکئ.", "ti": "ብኽብረትኩም ብሓጸርቲ ምሉእ ሓሳባት ጽሓፉ።"};
 
 const UI = {
   tr:{ doors:['Mektubunun fotoğrafını çek, cevabını birlikte yazın.', 'Kendi konuşmalarından kelime öğren.', 'Eski konuşmalarına yine bak.'], talk:'Çeviri', docs:'Evrak', recs:'Kayıtlarım', learn:'Pratik', tag:'Hem tercümanın, hem öğretmenin.', mine:'Benim dilim', their:'Karşı tarafın dili', start:'Canlı çeviri', stop:'Bitir', again:'Tekrar', hold:'Duraklat', resume:'Devam et', trial:'deneme', how:'Nasıl çalışır?', agree:'Anladım, başla', legal:'Impressum ve veri koruma',
@@ -752,9 +753,9 @@ function startTalk(){
   stayOn();
   (async () => { // only the other person needs the introduction; "my turn" skips it
     const id = talk.id; state('talk');
-    show('b', '', LANG[pair.b].intro);
+    show('b', '', LANG[pair.b].intro + ' ' + BRIEF[pair.b]);
     // Everything stands on the screen; aloud only the first sentence.
-    await speak((LANG[pair.b].intro.match(/^.+?[.!?؟۔।。](?=\s|$|[^\x00-\x7f])/) || [LANG[pair.b].intro])[0], pair.b, () => alive(id));
+    await speak((LANG[pair.b].intro.match(/^.+?[.!?؟۔।。](?=\s|$|[^\x00-\x7f])/) || [LANG[pair.b].intro])[0] + ' ' + BRIEF[pair.b], pair.b, () => alive(id));
     if (alive(id)) run(id);
   })();
 }
@@ -1978,6 +1979,12 @@ function notesOn(){ document.querySelectorAll('[data-n]').forEach(b => { if (!b.
 document.addEventListener('visibilitychange', () => { if (document.hidden) dropMic(); if (document.hidden && talk && talk.state !== 'pause'){ fresh(); state('pause'); } else if (document.hidden && !talk){ flow++; if ($('#chat')){ chat.c.run++; chat.back(); } closeMic(); hush(); if ($('#camera')) home(); } else if (!document.hidden){ stayOn(); if ($('#rep') && teach.redo) setTimeout(teach.redo, 400); } });
 for (const l in FULL){ UI[l] = FULL[l].ui; DESK[l] = FULL[l].desk; CT[l] = FULL[l].ct; NEW[l] = FULL[l].neu; SUB[l] = FULL[l].sub; }
 Object.assign(SUB, { tr:'AI çevirmen ve koç', de:'KI-Übersetzer & Coach', ru:'ИИ-переводчик и коуч', en:'AI Translator & Coach', fr:'Traducteur et coach IA', it:'Traduttore e coach AI', uk:'ШІ-перекладач і коуч', es:'Traductor y coach IA', pl:'Tłumacz i coach AI', ro:'Traducător și coach AI', sq:'Përkthyes dhe trajner AI', ar:'مترجم ومدرب ذكي', fa:'مترجم و مربی هوشمند' });
+// The app is called Dokulia; inside it is Lia who speaks, reads, writes and asks. Statements about data stay with the app's name.
+Object.assign(LANG.de, { intro:'Guten Tag, ich bin Dokulia, eine KI-Dolmetscherin. Ich schreibe das Gespräch mit.' }); Object.assign(LANG.ru, { intro:'Здравствуйте, я Докулия, ИИ-переводчица. Я записываю разговор текстом.' }); Object.assign(LANG.uk, { intro:'Вітаю, я Докулія, ШІ-перекладачка. Я записую розмову текстом.' });
+Object.assign(LANG.ro, { intro:'Bună ziua, sunt Dokulia, o interpretă AI. Scriu conversația ca text.' }); Object.assign(LANG.bg, { intro:'Здравейте, аз съм Докулия, преводачка с изкуствен интелект. Записвам разговора като текст.' });
+const HERS = new Set('talk ask intro how1 sort docsT learnT lead reading check making own pLead'.split(' '));
+const hers = o => { for (const k in o){ const v = o[k]; if (v && typeof v === 'object') hers(v); else if (typeof v === 'string' && HERS.has(k)) o[k] = v.replace(/Dokul(?=i)/g, '\u0001').replace(/Докул(?=[иі])/g, '\u0002').replace(/\u0001i/g, 'Li').replace(/\u0002([иі])/g, 'Л$1'); } };
+[LANG, UI, DESK, NEW].forEach(hers);
 // The owner's own phone: the password is checked by the server and lifts the daily limit in both apps.
 function ownerPage(note){
   page('talk', `${backBtn()}<h1>Sahip girişi</h1>${note ? `<div class="warn" role="alert">${note}</div>` : ''}<form id="own"><p><label for="pw">Şifren</label></p><input type="password" id="pw" autocomplete="current-password" maxlength="100" style="width:100%;min-height:56px;font-size:20px;border:0;border-radius:18px;padding:0 18px;background:#FFFFFF;color:#0B3B40"><div class="row"><button class="big gold">Tamam</button></div></form>`);
@@ -1991,7 +1998,10 @@ function ownerPage(note){
     store.set('owner', v); page('talk', `${backBtn()}<h1>Tamam</h1><p>Bu telefonda günlük sınır artık yok.</p>`); $('.back').onclick = home;
   };
 }
-const ownerAsk = () => { if (location.hash !== '#sahip') return false; history.replaceState(null, '', location.pathname); ownerPage(); return true; };
+const ownerAsk = () => { if (!/^[#?]sah[iıİI]p$/i.test(location.hash || location.search)) return false; history.replaceState(null, '', location.pathname); ownerPage(); return true; };
+// The same page opens after five quick taps on the logo, so no address has to be typed.
+let logoTaps = 0, logoAt = 0;
+document.addEventListener('click', e => { if (!e.target.closest('.hero') || e.target.closest('button,.scenebox')) return; logoTaps = Date.now() - logoAt < 900 ? logoTaps + 1 : 1; logoAt = Date.now(); if (logoTaps === 5){ logoTaps = 0; ownerPage(); } });
 // Every phone reads the name a little differently: here the right sound is chosen by ear.
 function nameTest(){
   page('talk', `${backBtn()}<h1>Lia’nın adı</h1><p>Sırayla dokun ve dinle. Hangisi doğru “Lia” diyorsa en son ona dokun.</p>${LIAS.map((x, i) => `<button type="button" class="item two" data-i="${i}"><strong>${i + 1}</strong></button>`).join('')}`);
