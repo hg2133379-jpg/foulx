@@ -167,7 +167,7 @@ textarea::placeholder{color:#5B5A48}
 #stage .up{position:absolute;z-index:2;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;pointer-events:none}
 #stage .up>*{pointer-events:auto;min-height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.82);padding:0 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
 .touch{position:absolute;left:31%;right:29%;top:12%;bottom:15%;border:0;background:none;border-radius:40px;padding:0;z-index:2}.touch:focus-visible{outline:3px solid #0F5F5C}
-.tap2{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 0;border:0;border-radius:26px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:56px;padding:0 18px}
+.tap2{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;margin:12px auto 0;border:0;border-radius:24px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:48px;padding:0 22px 0 16px}
 .call{position:fixed;z-index:3;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid #FF7A5C;background:#E2D0BC;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(11,59,64,.22)}.call .mini{width:60px;height:60px}
 #chat #stage{flex:0 0 34vh!important;min-height:140px}.help #says{flex:0 0 auto;max-height:44vh;min-height:104px}.help #stage{flex:1 1 0;min-height:120px}@media (max-height:760px){.help #acts{flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:none}.help #acts button{flex:none}}#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 14px 8px;max-width:620px;margin:0 auto;flex:none}#acts button{border:0;background:#fff;color:#0B3B40;border-radius:18px;min-height:44px;padding:0 13px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px}
 .bubble{transition:opacity .4s}.bubble.gone{display:none}
@@ -457,7 +457,8 @@ async function voiceFor(l){
 }
 // Lia's own voice from the net: the same on every device, in every language with its own accent. Without it the voice of the phone speaks.
 // Written and spoken names differ: a Turkish voice reads "Lia" wrongly, "Liya" is right.
-const sayable = (t, l) => l === 'tr' || l === 'az' ? t.replace(/\bLia\b/g, 'Liya').replace(/\bDokulia/g, 'Dokuliya') : l === 'en' ? t.replace(/\bLia\b/g, 'Leah') : t;
+const LIAS = ['Liya', 'liya', 'Li-ya', 'Lîya', 'Liyâ', 'Lia'];
+const sayable = (t, l) => l === 'tr' || l === 'az' ? t.replace(/\bLia\b/g, LIAS[store.get('lia', 1)] || 'liya').replace(/\bDokulia/g, 'Dokuliya') : l === 'en' ? t.replace(/\bLia\b/g, 'Leah') : t;
 let soundCtx = null, noVoice = 0; const clips = new Map();
 const sound = () => soundCtx ||= new (window.AudioContext || window.webkitAudioContext)();
 function clip(text, l){
@@ -485,6 +486,7 @@ async function speak(text, l, live, rate = 1){
   speak.n = (speak.n || 0) + 1; try { return await speakNow(text, l, live, rate); } finally { speak.n--; speak.t = Date.now(); }
 }
 async function speakNow(text, l, live, rate = 1){
+  if (rate === 1 && l === uiLang()) rate = 1.15; // her own language may go at a natural pace
   if (lia || !(await voiceFor(l))?.voice) if (await speakNet(text, l, live)) return;
   const v = await voiceFor(l);
   if (!v || v.none || !live()) return;
@@ -514,7 +516,7 @@ async function speakNow(text, l, live, rate = 1){
 
 // ---------- Listening ----------
 // Resolves with the whole utterance once the person has been quiet for a moment.
-const QUIET = 1250, GIVE_UP = 75000;
+const QUIET = 850, GIVE_UP = 75000;
 let mic = null;
 function closeMic(){ const m = mic; mic = null; if (m) m.stop(); }
 const plainLen = t => (t.match(/[\p{L}\p{N}]/gu) || []).length;
@@ -867,7 +869,7 @@ function home(){
   const side = (x, label) => `<button type="button" class="lang" dir="${dir(uiLang())}" data-side="${x}"><small>${label}</small><strong${langName(pair[x]).length > 7 ? ' class="s"' : ''}>${langName(pair[x])}${svg(DOWN, 16)}</strong></button>`;
   page('talk', `<div class="hero">${NAME.replace('</svg>', `<text class="sub" x="93" y="61" lang="${uiLang()}">${SUB[uiLang()]}</text></svg>`)}${scene()}</div>
     <div class="pair">${side('a', u.mine)}<button type="button" id="start"><i>${svg(MICP, 44)}</i>${u.start}</button>${side('b', u.their)}</div>
-    <button type="button" class="tap2">${svg(MICP, 24)}${at().tap}</button>
+    <button type="button" class="tap2">${svg(MICP, 24)}<span class="notranslate" translate="no">Lia</span></button>
     ${EARS ? '' : `<div class="warn">${u.nosr}</div>`}
     ${book().done !== today() ? `<button type="button" class="nudge" id="nudge"><span class="liabox mini" data-lia="s"></span>${fill(neu().remindT, wordCount())}</button>` : ''}
     <div class="doors"><button type="button" class="door" id="cam">${svg(CAM, 38)}<div><strong>${neu().cam}</strong><span>${neu().camT}</span></div></button>${[['docs', docs], ['learn', learn], ['recs', recs]].map(([k], i) => `<button type="button" class="door" data-d="${k}">${svg(ICONS[k], 38)}<div><strong>${u[k]}</strong><span>${u.doors[i]}</span></div></button>`).join('')}<button type="button" class="door" id="write">${svg('<path d="M3 6h18v13H3zM3 7l9 7 9-7"/>', 38)}<div><strong>${ct().title}</strong><span>${ct().sub}</span></div></button></div>
@@ -1133,18 +1135,18 @@ function liaIn(box, opt = {}){
     if (mime && opt.scene && !say){ const v = Math.max(0, Math.sin(s * 9.3) * .55 + Math.sin(s * 14.1) * .4); now.open += (v * .75 - now.open) * k(45); }
     if (t > nextAim){ const m = me.mood; aim = me.pose === 'joy' ? [R(.14), -.05, R(.075), .7, .02] : m === 'listen' ? [.02, .02, .03, 0, .02] : m === 'think' ? [.23, -.11, -.06, .15, 0] : say ? (p => ask ? [p[0] * .5, p[1], p[2] * 1.2 || .06, .3, .03] : p)(person()) : t < waiting ? [0, .03, .05 * turn, 0, .03] : [R(.05), R(.02), R(.015), 0, 0]; nextAim = t + (say ? 2100 + Math.random() * 2300 : 1700 + Math.random() * 2300); }
     // arms: open and close, the hands follow
-    if (t > nextHand){ hands = me.pose === 'joy' ? [.15, -.15, .16, -.16] : say ? [R(.06) + .02, R(.06) - .02, R(.1), R(.1)] : me.mood === 'think' ? [-.06, .06, 0, 0] : [R(.02), R(.02), R(.03), R(.03)]; nextHand = t + (say ? 900 + Math.random() * 1300 : 1800 + Math.random() * 1500); }
+    if (t > nextHand){ hands = 1 ? [0, 0, 0, 0] : me.pose === 'joy' ? [.15, -.15, .16, -.16] : say ? [R(.06) + .02, R(.06) - .02, R(.1), R(.1)] : me.mood === 'think' ? [-.06, .06, 0, 0] : [R(.02), R(.02), R(.03), R(.03)]; nextHand = t + (say ? 900 + Math.random() * 1300 : 1800 + Math.random() * 1500); }
     // a small nod on every stressed word and a deeper one at the end of a sentence
     if (say){ const i = Math.floor((t - say.t0) / 1000 * say.cps); if (i !== say.at){ say.at = i; const c = say.text[i] || ''; if (/[.!?…؟]/.test(c)){ tap = .055; ask = 0; const k = say.text.slice(i + 1).search(/[.!?…؟]/); if (/[?؟]/.test(say.text[i + 1 + k] || '')) ask = 1; } else if (c === ',' ) tap = .03; else if (c === ' ' && Math.random() < .22) tap = .018 + Math.random() * .02; } } tap *= Math.exp(-dt / 170); const beat = tap;
-    const nod = (say ? beat : opt.scene && !part ? Math.max(0, Math.sin(s * 2.2)) ** 8 * .035 : 0), yaw = spring('y', (aim[0] + now.x * .012) * live, .72, .88, D), pit = spring('p', (aim[1] + nod) * live, 1.35, .82, D), rol = spring('r', aim[2] * live, .62, .88, D);
-    gl.uniform4f(u.hd, yaw, pit, rol, spring('f', aim[4], .8, .9, D)); gl.uniform2f(u.hs, (spring('h', yaw * 60 + rol * 90, 1.5, .32, D) - (yaw * 60 + rol * 90)) * .8, (spring('v', pit * 50, 1.6, .35, D) - pit * 50) * .5);
-    gl.uniform4f(u.bd, (.5 - .5 * Math.cos(s * 1.5)) * live, spring('s', aim[3] * live, 1.2, .75, D), spring('l', (aim[0] * .05 + Math.sin(s * .45) * .004) * live * (opt.scene ? .2 : 1), .5, .9, D), spring('b', (aim[0] * 16 + Math.sin(s * .4) * 2) * live * (opt.scene ? .2 : 1), .5, .9, D));
+    const nod = (say ? beat : opt.scene && !part ? Math.max(0, Math.sin(s * 2.2)) ** 8 * .035 : 0), yaw = 0, pit = spring('p', nod * .6 * live, 1.35, .82, D), rol = 0;
+    gl.uniform4f(u.hd, yaw, pit, rol, 0); gl.uniform2f(u.hs, (spring('h', yaw * 60 + rol * 90, 1.5, .32, D) - (yaw * 60 + rol * 90)) * .8, (spring('v', pit * 50, 1.6, .35, D) - pit * 50) * .5);
+    gl.uniform4f(u.bd, (.5 - .5 * Math.cos(s * 1.5)) * live, spring('s', aim[3] * .15 * live, 1.2, .75, D), 0, 0);
     gl.uniform4f(u.am, spring('a0', hands[0] * live, .7, .85, D), spring('a1', hands[1] * live, .65, .85, D), spring('a2', hands[2] * live, .9, .8, D), spring('a3', hands[3] * live, .85, .8, D));
     gl.uniform4f(u.mo, me.mouth ?? now.open, now.wide, now.round, now.smile); gl.uniform4f(u.ey, me.lid ?? Math.min(1, shut + now.smile * .03), now.x, now.y, spring('w', (ask ? 2.3 : t < waiting ? 1.2 : me.mood === 'listen' ? 1.3 : me.pose === 'joy' ? 1.6 : me.mood === 'think' ? .8 : 0) + (say ? now.open * .35 : 0), 1.1, .95, D)); gl.uniform4f(u.gl, .3, (t / 7000 % 1) * 9 - 4.5, 0, 0);
     slow += ((dt > 36 ? 1 : 0) - slow) * .03; if (slow > .7 && scale > .8){ scale *= .88; slow = 0; }
     const d = Math.min(2.2, devicePixelRatio || 1) * scale, w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (!w || !h) return; if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h);
     // the camera comes a little closer while she talks or listens
-    const near = spring('z', opt.head ? 1 : me.zoom ?? (say || me.mood === 'listen' ? .55 : 0), .32, 1, D), H = opt.head ? 330 : 598 - near * 90, W = opt.head ? 330 : (h / w > 1.3 ? 450 : 520) - near * 60, z = Math.min(w / W, h / H), cy = opt.head ? 150 : h / z > H + 1 ? (h / w > 1.3 ? 560 : 588) - near * 90 - h / z / 2 : h / z / 2 - 12;
+    const near = spring('z', opt.head ? 1 : me.zoom ?? .45, .32, 1, D), H = opt.head ? 330 : 598 - near * 90, W = opt.head ? 330 : (h / w > 1.3 ? 450 : 520) - near * 60, z = Math.min(w / W, h / H), cy = opt.head ? 150 : h / z > H + 1 ? (h / w > 1.3 ? 560 : 588) - near * 90 - h / z / 2 : h / z / 2 - 12;
     if (opt.scene){ const f = 1.6 * h / 1152; gl.uniform4f(u.cam, 447.5, 231.3, 2 * f / w, 2 * f / h); } else gl.uniform4f(u.cam, 450, cy, 2 * z / w, 2 * z / h); gl.uniform3f(usc, w, h, opt.scene ? 1 : 0); gl.drawElements(gl.TRIANGLES, I.length, gl.UNSIGNED_SHORT, 0);
     if (!say && me.mood === 'talk' && t > hold){ me.pose = 'rest'; me.mood = 'idle'; } if (me.pose !== 'rest' && me.mood === 'idle' && hold && t > hold){ me.pose = 'rest'; hold = 0; nextAim = 0; }
   };
@@ -1588,22 +1590,25 @@ function contact(){
 }
 // ---------- Free conversation with Lia: texts ----------
 const LT = {
-  tr:{ hi:'Merhaba, ben Lia! Gel, rahatça sohbet edelim. Yanlış yaparsan birlikte düzeltiriz.', start:'Lia ile konuş', words:'Bugünün kelimeleri', lead:'Lia ile istediğin konudan konuş. Takılırsan kendi dilinde söyle, Lia nasıl denir gösterir.', hint:'Ne diyebilirim?', type:'Yaz', end:'Bitir', on:'Devam et', wake:'Lia geliyor', right:'Doğrusu', you:'Sen:' },
-  de:{ hi:'Hallo, ich bin Lia! Komm, wir reden ganz entspannt. Fehler verbessern wir zusammen.', start:'Mit Lia sprechen', words:'Wörter von heute', lead:'Sprich mit Lia, worüber du willst. Wenn du nicht weiterkommst, sag es in deiner Sprache, und Lia zeigt dir, wie es heißt.', hint:'Was kann ich sagen?', type:'Schreiben', end:'Beenden', on:'Weiter', wake:'Lia kommt', right:'Richtig', you:'Du:' },
-  ru:{ hi:'Привет, я Лия! Давай спокойно поболтаем. Ошибки исправим вместе.', start:'Поговорить с Лией', words:'Слова на сегодня', lead:'Говорите с Лией о чём угодно. Если не получается, скажите на своём языке, и Лия покажет, как это сказать.', hint:'Что можно сказать?', type:'Написать', end:'Закончить', on:'Дальше', wake:'Лия идёт', right:'Правильно', you:'Вы:' },
-  en:{ hi:'Hi, I am Lia! Let us just chat. If you make a mistake, we fix it together.', start:'Talk with Lia', words:'Today’s words', lead:'Talk with Lia about anything you like. If you get stuck, say it in your own language and Lia shows you how.', hint:'What can I say?', type:'Type', end:'Finish', on:'Go on', wake:'Lia is coming', right:'Better', you:'You:' },
-  fr:{ hi:'Salut, je suis Lia ! Viens, on discute tranquillement. Les erreurs, on les corrige ensemble.', start:'Parler avec Lia', words:'Les mots du jour', lead:'Parle avec Lia de ce que tu veux. Si tu bloques, dis-le dans ta langue et Lia te montre comment le dire.', hint:'Que dire ?', type:'Écrire', end:'Terminer', on:'Continuer', wake:'Lia arrive', right:'Correct', you:'Toi :' },
-  it:{ hi:'Ciao, sono Lia! Dai, chiacchieriamo con calma. Gli errori li correggiamo insieme.', start:'Parla con Lia', words:'Le parole di oggi', lead:'Parla con Lia di quello che vuoi. Se ti blocchi, dillo nella tua lingua e Lia ti mostra come si dice.', hint:'Cosa posso dire?', type:'Scrivi', end:'Fine', on:'Continua', wake:'Lia arriva', right:'Corretto', you:'Tu:' },
-  uk:{ hi:'Привіт, я Лія! Давай спокійно поговоримо. Помилки виправимо разом.', start:'Поговорити з Лією', words:'Слова на сьогодні', lead:'Говоріть з Лією про що завгодно. Якщо не виходить, скажіть своєю мовою, і Лія покаже, як це сказати.', hint:'Що можна сказати?', type:'Написати', end:'Закінчити', on:'Далі', wake:'Лія йде', right:'Правильно', you:'Ви:' },
-  es:{ hi:'¡Hola, soy Lia! Venga, charlemos con calma. Los errores los corregimos juntos.', start:'Hablar con Lia', words:'Palabras de hoy', lead:'Habla con Lia de lo que quieras. Si te atascas, dilo en tu idioma y Lia te enseña cómo se dice.', hint:'¿Qué puedo decir?', type:'Escribir', end:'Terminar', on:'Seguir', wake:'Lia ya viene', right:'Correcto', you:'Tú:' },
-  pl:{ hi:'Cześć, jestem Lia! Porozmawiajmy na luzie. Błędy poprawimy razem.', start:'Porozmawiaj z Lią', words:'Słowa na dziś', lead:'Rozmawiaj z Lią, o czym chcesz. Jeśli utkniesz, powiedz to w swoim języku, a Lia pokaże, jak to powiedzieć.', hint:'Co mogę powiedzieć?', type:'Napisz', end:'Zakończ', on:'Dalej', wake:'Lia już idzie', right:'Poprawnie', you:'Ty:' },
-  ro:{ hi:'Bună, eu sunt Lia! Hai să vorbim relaxat. Greșelile le corectăm împreună.', start:'Vorbește cu Lia', words:'Cuvintele de azi', lead:'Vorbește cu Lia despre ce vrei. Dacă te blochezi, spune în limba ta, iar Lia îți arată cum se zice.', hint:'Ce pot să spun?', type:'Scrie', end:'Încheie', on:'Continuă', wake:'Vine Lia', right:'Corect', you:'Tu:' },
-  sq:{ hi:'Përshëndetje, jam Lia! Eja të bisedojmë lirshëm. Gabimet i rregullojmë bashkë.', start:'Fol me Lian', words:'Fjalët e sotme', lead:'Fol me Lian për çfarë të duash. Nëse ngec, thuaje në gjuhën tënde dhe Lia të tregon si thuhet.', hint:'Çfarë mund të them?', type:'Shkruaj', end:'Mbaro', on:'Vazhdo', wake:'Lia po vjen', right:'Saktë', you:'Ti:' },
-  ar:{ hi:'مرحباً، أنا ليا! تعال نتحدث براحة. وإذا أخطأت نصحح الخطأ معاً.', start:'تحدث مع ليا', words:'كلمات اليوم', lead:'تحدث مع ليا عما تريد. إذا توقفت فقلها بلغتك، وستريك ليا كيف تُقال.', hint:'ماذا يمكنني أن أقول؟', type:'اكتب', end:'إنهاء', on:'متابعة', wake:'ليا قادمة', right:'الصحيح', you:'أنت:' },
-  fa:{ hi:'سلام، من لیا هستم! بیا راحت گپ بزنیم. اگر اشتباه کردی با هم درستش می‌کنیم.', start:'گفتگو با لیا', words:'واژه‌های امروز', lead:'با لیا درباره هر چه می‌خواهی حرف بزن. اگر گیر کردی به زبان خودت بگو، لیا نشان می‌دهد چطور گفته می‌شود.', hint:'چه بگویم؟', type:'بنویس', end:'پایان', on:'ادامه', wake:'لیا دارد می‌آید', right:'درستش', you:'تو:' }
+  tr:{ hi:'Merhaba, ben Lia! Senin pratik koçunum.', start:'Lia ile konuş', words:'Bugünün kelimeleri', lead:'Lia ile istediğin konudan konuş. Takılırsan kendi dilinde söyle, Lia nasıl denir gösterir.', hint:'Ne diyebilirim?', type:'Yaz', end:'Bitir', on:'Devam et', wake:'Lia geliyor', right:'Doğrusu', you:'Sen:' },
+  de:{ hi:'Hallo, ich bin Lia! Deine Sprachtrainerin.', start:'Mit Lia sprechen', words:'Wörter von heute', lead:'Sprich mit Lia, worüber du willst. Wenn du nicht weiterkommst, sag es in deiner Sprache, und Lia zeigt dir, wie es heißt.', hint:'Was kann ich sagen?', type:'Schreiben', end:'Beenden', on:'Weiter', wake:'Lia kommt', right:'Richtig', you:'Du:' },
+  ru:{ hi:'Привет, я Лия! Твой языковой тренер.', start:'Поговорить с Лией', words:'Слова на сегодня', lead:'Говорите с Лией о чём угодно. Если не получается, скажите на своём языке, и Лия покажет, как это сказать.', hint:'Что можно сказать?', type:'Написать', end:'Закончить', on:'Дальше', wake:'Лия идёт', right:'Правильно', you:'Вы:' },
+  en:{ hi:'Hi, I am Lia! Your language coach.', start:'Talk with Lia', words:'Today’s words', lead:'Talk with Lia about anything you like. If you get stuck, say it in your own language and Lia shows you how.', hint:'What can I say?', type:'Type', end:'Finish', on:'Go on', wake:'Lia is coming', right:'Better', you:'You:' },
+  fr:{ hi:'Salut, je suis Lia ! Ta coach de langue.', start:'Parler avec Lia', words:'Les mots du jour', lead:'Parle avec Lia de ce que tu veux. Si tu bloques, dis-le dans ta langue et Lia te montre comment le dire.', hint:'Que dire ?', type:'Écrire', end:'Terminer', on:'Continuer', wake:'Lia arrive', right:'Correct', you:'Toi :' },
+  it:{ hi:'Ciao, sono Lia! La tua coach di lingua.', start:'Parla con Lia', words:'Le parole di oggi', lead:'Parla con Lia di quello che vuoi. Se ti blocchi, dillo nella tua lingua e Lia ti mostra come si dice.', hint:'Cosa posso dire?', type:'Scrivi', end:'Fine', on:'Continua', wake:'Lia arriva', right:'Corretto', you:'Tu:' },
+  uk:{ hi:'Привіт, я Лія! Твоя мовна тренерка.', start:'Поговорити з Лією', words:'Слова на сьогодні', lead:'Говоріть з Лією про що завгодно. Якщо не виходить, скажіть своєю мовою, і Лія покаже, як це сказати.', hint:'Що можна сказати?', type:'Написати', end:'Закінчити', on:'Далі', wake:'Лія йде', right:'Правильно', you:'Ви:' },
+  es:{ hi:'¡Hola, soy Lia! Tu entrenadora de idiomas.', start:'Hablar con Lia', words:'Palabras de hoy', lead:'Habla con Lia de lo que quieras. Si te atascas, dilo en tu idioma y Lia te enseña cómo se dice.', hint:'¿Qué puedo decir?', type:'Escribir', end:'Terminar', on:'Seguir', wake:'Lia ya viene', right:'Correcto', you:'Tú:' },
+  pl:{ hi:'Cześć, jestem Lia! Twoja trenerka językowa.', start:'Porozmawiaj z Lią', words:'Słowa na dziś', lead:'Rozmawiaj z Lią, o czym chcesz. Jeśli utkniesz, powiedz to w swoim języku, a Lia pokaże, jak to powiedzieć.', hint:'Co mogę powiedzieć?', type:'Napisz', end:'Zakończ', on:'Dalej', wake:'Lia już idzie', right:'Poprawnie', you:'Ty:' },
+  ro:{ hi:'Bună, eu sunt Lia! Antrenoarea ta de limbă.', start:'Vorbește cu Lia', words:'Cuvintele de azi', lead:'Vorbește cu Lia despre ce vrei. Dacă te blochezi, spune în limba ta, iar Lia îți arată cum se zice.', hint:'Ce pot să spun?', type:'Scrie', end:'Încheie', on:'Continuă', wake:'Vine Lia', right:'Corect', you:'Tu:' },
+  sq:{ hi:'Përshëndetje, jam Lia! Trajnerja jote e gjuhës.', start:'Fol me Lian', words:'Fjalët e sotme', lead:'Fol me Lian për çfarë të duash. Nëse ngec, thuaje në gjuhën tënde dhe Lia të tregon si thuhet.', hint:'Çfarë mund të them?', type:'Shkruaj', end:'Mbaro', on:'Vazhdo', wake:'Lia po vjen', right:'Saktë', you:'Ti:' },
+  ar:{ hi:'مرحباً، أنا ليا! مدربتك على اللغة.', start:'تحدث مع ليا', words:'كلمات اليوم', lead:'تحدث مع ليا عما تريد. إذا توقفت فقلها بلغتك، وستريك ليا كيف تُقال.', hint:'ماذا يمكنني أن أقول؟', type:'اكتب', end:'إنهاء', on:'متابعة', wake:'ليا قادمة', right:'الصحيح', you:'أنت:' },
+  fa:{ hi:'سلام، من لیا هستم! مربی زبان تو.', start:'گفتگو با لیا', words:'واژه‌های امروز', lead:'با لیا درباره هر چه می‌خواهی حرف بزن. اگر گیر کردی به زبان خودت بگو، لیا نشان می‌دهد چطور گفته می‌شود.', hint:'چه بگویم؟', type:'بنویس', end:'پایان', on:'ادامه', wake:'لیا دارد می‌آید', right:'درستش', you:'تو:' }
 };
 const lt = () => LT[uiLang()] || LT.en;
 
+
+// The talk begins at once, without waiting for the server: her first question and a possible answer.
+const FIRSTQ = {"tr": ["Merhaba! Bugün nasılsın?", "İyiyim, sen nasılsın?"], "de": ["Hallo! Wie geht es dir heute?", "Mir geht es gut, und dir?"], "ru": ["Привет! Как у тебя дела сегодня?", "Хорошо, а у тебя?"], "en": ["Hello! How are you today?", "I am fine, and you?"], "fr": ["Salut ! Comment vas-tu aujourd’hui ?", "Je vais bien, et toi ?"], "it": ["Ciao! Come stai oggi?", "Sto bene, e tu?"], "uk": ["Привіт! Як у тебе справи сьогодні?", "Добре, а в тебе?"], "es": ["¡Hola! ¿Cómo estás hoy?", "Estoy bien, ¿y tú?"], "ar": ["مرحباً! كيف حالك اليوم؟", "أنا بخير، وأنت؟"], "fa": ["سلام! امروز حالت چطوره؟", "خوبم، تو چطوری؟"], "pl": ["Cześć! Jak się dziś masz?", "Dobrze, a ty?"], "ro": ["Bună! Ce mai faci azi?", "Sunt bine, și tu?"], "sq": ["Përshëndetje! Si je sot?", "Jam mirë, po ti?"], "bg": ["Здравей! Как си днес?", "Добре съм, а ти?"], "sr": ["Zdravo! Kako si danas?", "Dobro sam, a ti?"], "hr": ["Bok! Kako si danas?", "Dobro sam, a ti?"], "pt": ["Olá! Como estás hoje?", "Estou bem, e tu?"], "nl": ["Hallo! Hoe gaat het vandaag met je?", "Het gaat goed, en met jou?"], "el": ["Γεια! Τι κάνεις σήμερα;", "Είμαι καλά, εσύ;"], "hu": ["Szia! Hogy vagy ma?", "Jól vagyok, és te?"], "cs": ["Ahoj! Jak se dnes máš?", "Mám se dobře, a ty?"], "sk": ["Ahoj! Ako sa dnes máš?", "Mám sa dobre, a ty?"], "sv": ["Hej! Hur mår du idag?", "Jag mår bra, och du?"], "vi": ["Xin chào! Hôm nay bạn thế nào?", "Tôi khỏe, còn bạn?"], "ur": ["السلام علیکم! آج آپ کیسے ہیں؟", "میں ٹھیک ہوں، اور آپ؟"], "hi": ["नमस्ते! आज आप कैसे हैं?", "मैं ठीक हूँ, और आप?"], "zh": ["你好！你今天怎么样？", "我很好，你呢？"], "az": ["Salam! Bu gün necəsən?", "Yaxşıyam, bəs sən?"], "ka": ["გამარჯობა! როგორ ხარ დღეს?", "კარგად ვარ, შენ?"], "ku": ["Silav! Îro tu çawa yî?", "Ez baş im, tu çawa yî?"], "ckb": ["سڵاو! ئەمڕۆ چۆنیت؟", "باشم، ئەی تۆ؟"], "ps": ["سلام! نن څنګه یې؟", "زه ښه یم، ته څنګه یې؟"], "ti": ["ሰላም! ሎሚ ከመይ ኣለኻ?", "ጽቡቕ ኣለኹ፣ ንስኻኸ?"]};
 // ---------- Free conversation with Lia ----------
 // Listens in both languages, waits until the person is done, answers aloud. A tap on Lia cuts in.
 const PENI = '<path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8"/>', BULB = '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.700-1 1.300-1 2H9c0-.700-.2-1.300-1-2z"/>';
@@ -1649,7 +1654,7 @@ async function chat(){
     r.say.forEach(p => clip(p.t, p.l === 'b' ? pair.b : pair.a));
     for (const p of r.say){
       const l = p.l === 'b' ? pair.b : pair.a, t0 = Date.now(); document.querySelectorAll('#says .box').forEach(b => b.classList.toggle('now', b.dataset.l === p.l));
-      await speak(p.t, l, () => live(k), p.l === 'b' ? (c.level < 3 ? .9 : 1) : 1.05);
+      await speak(p.t, l, () => live(k), p.l === 'b' ? (c.level < 2 ? .95 : 1.05) : 1.15);
       if (!live(k)) return;
       if (Date.now() - t0 < 60) await wait(Math.min(4500, 700 + p.t.length * 55)); // no voice for this language: time to read
       if (!live(k)) return;
@@ -1665,7 +1670,7 @@ async function chat(){
           const own = !!CTX && !!navigator.mediaDevices?.getUserMedia && !chat.deaf;
           if (!own && (!SR || LANG[pair.b].type)){ state('pause'); return; }
           const ready = () => { if (live(k)) state('listen'); }, on = t => { if (live(k)) you(t); };
-          ear = own ? (closeMic(), recorder(pair.b, on, 800, 16000, ready, pair.a)) : listen(pair.b, on, 1300, 14000, ready);
+          ear = own ? (closeMic(), recorder(pair.b, on, 620, 16000, ready, pair.a)) : listen(pair.b, on, 950, 14000, ready);
           try { text = await ear.next(); }
           catch(e){ ear.stop(); if (!live(k)) return; if (e.message === 'nohear' && !chat.deaf){ chat.deaf = 1; continue; } throw e; }
           if (!live(k) || text === null) return;
@@ -1674,9 +1679,10 @@ async function chat(){
           if (!text){ ear.stop(); if (++silent > 2){ state('pause'); return; } if (silent === 1 && c.hint && !$('#says .fixed')) $('#says').insertAdjacentHTML('beforeend', `<p class="fixed h"><small>${x.hint}</small><b lang="${pair.b}">${esc(c.hint.t)}</b><small>${esc(c.hint.m)}</small></p>`); continue; }
           silent = 0;
         } else if (text) you(text);
-        const r = await ask(k, text || '', ear);
+        const o = FIRSTQ[pair.b], m = FIRSTQ[pair.a], r = first && !text ? { say: [{ l:'b', t: o[0] }], mean: m[0], fix: null, hint: { t: o[1], m: m[1] }, key: { e:'👋', w: '', m: '' }, mood:'wave', level: c.level } : await ask(k, text || '', ear);
         if (ear) ear.stop();
         if (!r || !live(k)) return;
+        if (r.act === 'none'){ c.log.pop(); $('#says .you')?.remove(); continue; } // it was meant for somebody else
         first = false; c.level = r.level; store.set('level.' + pair.b, r.level); c.hint = r.hint;
         c.log.push({ me: 0, s: r.say.map(p => p.t).join(' ') });
         await talkOut(k, r); document.querySelectorAll('#says .box').forEach(b => b.classList.remove('now'));
@@ -1815,7 +1821,7 @@ async function guide(){
       if (!text){
         if (writes(l) || !EARS){ G.rest = 1; gstate('pause'); return; }
         speak.open = 1; const now = turnNo;
-        try { text = await hear(uiLang(), t => { if (live()) gshow(t, 'you'); }, 900, 12000, () => { if (live()) gstate('listen'); }); } finally { speak.open = 0; }
+        try { text = await hear(uiLang(), t => { if (live()) gshow(t, 'you'); }, 700, 12000, () => { if (live()) gstate('listen'); }); } finally { speak.open = 0; }
         if (!live()) return;
         if (text === null){ await wait(120); continue; }
         if (!text){ if (++silent > 11){ G.rest = 1; gstate('pause'); return; } continue; }
@@ -1831,7 +1837,7 @@ async function guide(){
 }
 // In a conversation, a lesson or an interpreted talk she is called by her name.
 async function aside(text, show){ const k = ++G.run; try { return await obey(text.replace(LIAW, ''), k, '', show); } catch(e){ return 'none'; } finally { if (hands && !G.rest) guide(); } }
-async function greet(){ const k = ++G.run, x = at(), first = !store.get('met', 0); store.set('met', 1); G.log = []; bar(); const t = first ? lt().hi.split(/(?<=!)\s/)[0] + ' ' + x.ask + ' ' + x.eg : x.ask; gshow(first ? t : x.ask + ' ' + x.eg); await gsay(t, atLang(), k); if (k === G.run) guide(); }
+async function greet(){ const k = ++G.run, x = at(), first = !store.get('met', 0); store.set('met', 1); G.log = []; bar(); const t = first ? lt().hi.split('!')[0] + '! ' + x.ask : x.ask; gshow(t + ' ' + x.eg); await gsay(t, atLang(), k); if (k === G.run) guide(); }
 function helpPage(){
   calm(); const x = at(), u = ui();
   document.title = 'Lia';
@@ -1863,8 +1869,24 @@ function ownerPage(note){
   };
 }
 const ownerAsk = () => { if (location.hash !== '#sahip') return false; history.replaceState(null, '', location.pathname); ownerPage(); return true; };
-addEventListener('hashchange', ownerAsk);
-if (!ownerAsk()) home();
+// Every phone reads the name a little differently: here the right sound is chosen by ear.
+function nameTest(){
+  page('talk', `${backBtn()}<h1>Lia’nın adı</h1><p>Sırayla dokun ve dinle. Hangisi doğru “Lia” diyorsa en son ona dokun.</p>${LIAS.map((x, i) => `<button type="button" class="item two" data-i="${i}"><strong>${i + 1}</strong></button>`).join('')}`);
+  $('.back').onclick = home;
+  document.querySelectorAll('.item').forEach(b => b.onclick = () => { store.set('lia', +b.dataset.i); document.querySelectorAll('.item').forEach(c => { c.style.outline = c === b ? '3px solid #0F5F5C' : ''; }); read('Merhaba, ben Lia. Hoş geldin!', 'tr'); });
+}
+const nameAsk = () => { if (location.hash !== '#isim') return false; history.replaceState(null, '', location.pathname); nameTest(); return true; };
+addEventListener('hashchange', ownerAsk); addEventListener('hashchange', nameAsk);
+if (!ownerAsk() && !nameAsk()) home();
+// A phone may keep an old copy of this page: if there is a newer one, it is loaded once, never in the middle of something.
+async function newer(){
+  if (talk || hands || !$('.hero') || $('.shade')) return;
+  try {
+    const t = Date.parse((await fetch(location.pathname, { method:'HEAD', cache:'no-store' })).headers.get('last-modified')), mine = Date.parse(document.lastModified);
+    if (t - mine > 5000 && sessionStorage.getItem('new') !== String(t) && $('.hero') && !talk && !hands && !$('.shade')){ sessionStorage.setItem('new', t); await fetch(location.pathname, { cache:'reload' }); location.reload(); }
+  } catch(e){}
+}
+if (/laufglut/.test(location.host)){ setTimeout(newer, 1500); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(newer, 600); }); }
 </script>
 </body>
 </html>
