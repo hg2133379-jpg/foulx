@@ -25,13 +25,12 @@ a{color:inherit}
 .scene text{font-size:17px;font-weight:700;fill:#0B3B40}
 svg{direction:ltr}.name{display:block;width:min(300px,86%);height:auto}.sub{font-size:11px;font-weight:700;fill:#B4371B;stroke:none}
 .tag{font-size:23px;font-weight:700;letter-spacing:-.4px;line-height:1.22;margin:8px 4px 2px}
-.pair{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);align-items:start;gap:8px;margin:-2px 0 0}
-.lang{min-width:0;overflow-wrap:anywhere;min-height:78px;border:0;border-radius:22px;background:#fff;color:#0B3B40;padding:10px 12px;text-align:start;margin-top:22px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}
+.lang{min-width:0;overflow-wrap:anywhere;min-height:58px;border:0;border-radius:22px;background:#fff;color:#0B3B40;padding:7px 16px;text-align:start}
 .lang small{display:block;font-size:13px;line-height:1.25;color:#42666A}
 .lang strong{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:18px;letter-spacing:-.3px;line-height:1.25;margin-top:3px}
 .lang svg{flex:none}
-#start{position:relative;z-index:2;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:-22px;font-size:15px;font-weight:700;line-height:1.2;color:#0B3B40}
-#start i{width:92px;height:92px;border-radius:50%;background:#FF7A5C;color:#0B3B40;border:6px solid #EEF5F3;display:grid;place-items:center}
+#start{width:100%;margin:14px 0 0;border:0;background:#FF7A5C;color:#0B3B40;border-radius:25px;min-height:50px;padding:6px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px;font-weight:700;line-height:1.15;min-width:0;overflow-wrap:anywhere}
 #start:disabled{opacity:.5}
 .doors{display:grid;gap:10px;margin-top:22px}
 .door{display:flex;align-items:center;gap:16px;width:100%;min-height:82px;border:0;border-radius:24px;background:#fff;color:#0B3B40;padding:12px 18px;text-align:start}
@@ -80,19 +79,19 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .half .foot{font-size:14px}
 #mine{align-self:center;min-height:48px;border:0;border-radius:24px;background:#0F5F5C;color:#fff;font-weight:700;padding:0 26px}
 #mine.off{visibility:hidden}
-#bar{flex:none;height:104px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;color:#FFFAF3}
-#bar .side{min-width:92px;min-height:60px;border:0;background:none;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:4px 8px}
+#bar{flex:none;height:66px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;color:#FFFAF3}
+#bar{grid-template-columns:auto minmax(0,1fr) auto!important;gap:8px}#bar .side{min-width:64px;min-height:54px;border:0;background:none;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 6px}
 #bar .side:disabled{opacity:.45}
-#hold{position:relative;width:88px;height:88px;border:0;border-radius:50%;background:#FF7A5C;color:#0B3B40;padding:0;display:grid;place-items:center;transition:background .2s}
+#hold{position:relative;width:100%;min-width:130px;max-width:340px;height:46px;border:0;border-radius:23px;background:#FF7A5C;color:#0B3B40;padding:0;display:grid;place-items:center;transition:background .2s}
 #hold[data-s=talk],#hold[data-s=think]{background:#CFE6EC}#hold[data-s=pause]{background:#fff}
 #hold svg{display:none}#hold[data-s=listen] .i1,#hold[data-s=talk] .i2,#hold[data-s=think] .i3,#hold[data-s=pause] .i4{display:block}
-#hold[data-s=listen]::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid #FF7A5C;animation:p 1.6s infinite ease-out}
+#hold[data-s=listen]::after{content:"";position:absolute;inset:0;border-radius:23px;border:3px solid #FF7A5C;animation:q 1.5s infinite ease-out}@keyframes q{from{transform:none;opacity:.95}to{transform:scale(1.035,1.28);opacity:0}}#hold svg{height:28px;width:auto}#hold .i3{height:14px}
 .i3 circle{animation:d 1s infinite}.i3 circle:nth-child(2){animation-delay:.18s}.i3 circle:nth-child(3){animation-delay:.36s}
 @keyframes p{from{transform:scale(1);opacity:.9}to{transform:scale(1.22);opacity:0}}
 @keyframes d{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#hold::after,.i3 circle{animation:none!important}}
-@media (max-width:350px){#tabs button{font-size:12px}.lang strong{font-size:15px}.lang{padding:10px 8px}.lang svg{display:none}.lang .s{font-size:14px}.pair{gap:5px;grid-template-columns:minmax(0,1fr) 84px minmax(0,1fr)}#start i{width:84px;height:84px}}
-@media (max-height:620px){.half{padding:8px 16px;border-radius:24px}.half .txt{font-size:21px}#bar{height:78px}#hold{width:66px;height:66px}#mine{min-height:44px}}
+@media (max-width:350px){#tabs button{font-size:12px}.lang strong{font-size:15px}.lang{padding:10px 8px}.lang svg{display:none}.lang .s{font-size:14px}#start{font-size:16px;padding:6px 8px}}
+@media (max-height:620px){.half{padding:8px 16px;border-radius:24px}.half .txt{font-size:21px}#bar{height:60px}#hold{height:42px}#mine{min-height:44px}}
 @media (max-height:460px){.half .foot{display:none}}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 label:focus-within{outline:3px solid #FF7A5C;outline-offset:3px}
@@ -167,7 +166,7 @@ textarea::placeholder{color:#5B5A48}
 #stage .up{position:absolute;z-index:2;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;pointer-events:none}
 #stage .up>*{pointer-events:auto;min-height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.82);padding:0 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
 .touch{position:absolute;left:31%;right:29%;top:12%;bottom:15%;border:0;background:none;border-radius:40px;padding:0;z-index:2}.touch:focus-visible{outline:3px solid #0F5F5C}
-.tap2{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;margin:12px auto 0;border:0;border-radius:24px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:48px;padding:0 22px 0 16px}
+.tap2{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 4px;border:0;border-radius:25px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:50px;padding:0 12px}
 .byher{display:flex;align-items:center;gap:12px;padding-inline-start:6px!important}.byher .mini{position:static;width:46px;height:46px;border-radius:50%;display:block;flex:none}.note{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:20px;padding:12px 16px;margin:0 0 8px}.note p{margin:0;min-width:0;overflow-wrap:anywhere}.note small{color:#42666A}.note .line{flex:none}.call{position:fixed;z-index:3;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid #FF7A5C;background:#E2D0BC;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(11,59,64,.22)}.call .mini{width:60px;height:60px}
 #chat #stage{flex:0 0 34vh!important;min-height:140px}.help #says{flex:0 0 auto;max-height:44vh;min-height:104px}.help #stage{flex:1 1 0;min-height:120px}@media (max-height:760px){.help #acts{flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:none}.help #acts button{flex:none}}#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 14px 8px;max-width:620px;margin:0 auto;flex:none}#acts button{border:0;background:#fff;color:#0B3B40;border-radius:18px;min-height:44px;padding:0 13px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px}
 .bubble{transition:opacity .4s}.bubble.gone,.bubble:empty{display:none}
@@ -331,7 +330,7 @@ const FULL = {
 const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 const CTX = window.AudioContext || window.webkitAudioContext;
 let ownEar = (IOS || !SR) && !!CTX && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
-const EARS = !!SR || ownEar;
+const EARS = !!SR || ownEar, OWN = !!CTX && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch(e){} };
 function wavOf(parts, rate){
   const len = parts.reduce((n, p) => n + p.length, 0), all = new Float32Array(len); let at = 0;
@@ -362,7 +361,7 @@ function recorder(l, onText, pause, limit, onReady, alt){
   const settle = (v, err) => { if (waiting){ const w = waiting; waiting = null; err ? w.reject(err) : w.resolve(v); } else saved = { v, err }; };
   const shut = () => {
     if (node){ node.onaudioprocess = null; try { node.disconnect(); src.disconnect(); } catch(e){} node = src = null; }
-    if (stream){ if ((IOS || alt && $('#chat')) && !document.hidden && stream.getAudioTracks()[0]?.readyState === 'live'){ dropMic(); kept = stream; if (IOS) kept.getTracks().forEach(t => { t.enabled = false; }); keptT = setTimeout(() => dropMic(), IOS ? 120000 : 40000); } else stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (stream){ if ((IOS || alt && ($('#chat') || talk)) && !document.hidden && stream.getAudioTracks()[0]?.readyState === 'live'){ dropMic(); kept = stream; if (IOS) kept.getTracks().forEach(t => { t.enabled = false; }); keptT = setTimeout(() => dropMic(), IOS ? 120000 : 40000); } else stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (ctx){ ctx.close().catch(() => {}); ctx = null; }
   };
   const end = (v, err) => { if (over) return; over = true; clearInterval(watch); if (stop) stop.abort(); shut(); if (mic === ear) mic = null; settle(v, err); };
@@ -379,7 +378,7 @@ function recorder(l, onText, pause, limit, onReady, alt){
   let partBusy = 0, partAt = 0, said = 0;
   async function part(){
     partBusy = 1; partAt = secs; const mine = said;
-    try { const r = await api({ tilma:'hear', part: 1, lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 8000); if (!over && mine === said && r.text && !ear.done) onText(r.text + ' …'); } catch(e){ partAt = 1e9; }
+    try { const r = await api({ tilma:'hear', part: 1, lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 8000); if (!over && mine === said && r.text && !ear.done) onText(r.text + ' …', r.lang); } catch(e){ partAt = 1e9; }
     partBusy = 0;
   }
   async function send(){
@@ -389,7 +388,7 @@ function recorder(l, onText, pause, limit, onReady, alt){
       if (over || mine !== job) return;
       job = 0;
       if (!r.text){ frames = []; pre = []; voiced = 0; secs = 0; said++; partAt = 0; ear.sent = false; return; } // only noise
-      ear.done = 1; onText(r.text); settle(r.text);
+      ear.done = 1; ear.lang = r.lang; onText(r.text, r.lang); settle(r.text);
     } catch(e){ if (!over && mine === job) end('', new Error(e.message === 'limit' || e.message === 'nohear' ? e.message : 'net')); }
   }
   function sound(e){
@@ -633,7 +632,7 @@ const EAR_UI = {
 };
 const cut = () => EAR_UI[uiLang()] || EAR_UI.en;
 // The second sentence of the notice names who listens.
-const earData = t => { if (!ownEar) return t; const p = t.match(/[^.؟]+\.\s*/g) || [t]; p.splice(1, 1, cut()[2] + ' '); return p.join(''); };
+const earData = t => { if (!ownEar) return OWN ? t + ' ' + cut()[2] : t; const p = t.match(/[^.؟]+\.\s*/g) || [t]; p.splice(1, 1, cut()[2] + ' '); return p.join(''); };
 
 // The app speaks the language of its owner. Where there is no interface in it yet, the phone's own language is used.
 const uiLang = () => UI[pair.a] ? pair.a : (navigator.languages || []).map(x => x.slice(0, 2)).find(l => UI[l]) || 'en';
@@ -659,13 +658,13 @@ function state(s){
   if (!talk) return;
   talk.state = s;
   for (const x of ['a', 'b']){
-    const h = $('#h' + x), w = LANG[pair[x]], on = s === 'listen' && talk.turn === x;
+    const h = $('#h' + x), w = LANG[pair[x]], on = s === 'listen' && (talk.auto || talk.turn === x);
     h.classList.toggle('on', on);
     h.querySelector('.st').textContent = s === 'listen' ? (on ? w.listen : w.wait) : s === 'talk' && x === 'a' ? cut()[0] : w[s];
   }
   const b = $('#hold');
   b.dataset.s = s; b.setAttribute('aria-label', s === 'pause' ? ui().resume : s === 'talk' ? cut()[0] : ui().hold);
-  $('#mine').classList.toggle('off', s === 'think' || s === 'listen' && talk.turn === 'a');
+  $('#mine').classList.toggle('off', s === 'think' || s === 'listen' && (talk.auto || talk.turn === 'a'));
   $('#again').disabled = !talk.last;
 }
 function drawTalk(){
@@ -675,7 +674,7 @@ function drawTalk(){
   $('#hb').onclick = e => { if (talk.state !== 'think' && !e.target.closest('.chip,.kb')) go('b'); };
   $('#again').onclick = async () => { const l = talk.last; if (!l || talk.state === 'think') return; const id = fresh(); state('talk'); await speak(l.text, l.lang, () => alive(id)); if (alive(id)) run(id); };
   // While Dokulia speaks, a tap cuts in: the voice stops and the person who spoke last can add something.
-  $('#hold').onclick = () => { if (talk.state === 'pause' || talk.state === 'talk') go(talk.turn); else { fresh(); state('pause'); } };
+  $('#hold').onclick = () => { if (talk.state === 'pause' || talk.state === 'talk') go(talk.turn); else { fresh(); dropMic(1); state('pause'); } };
   $('#ha').onclick = e => { if (talk.state === 'talk' && !e.target.closest('button')) go('a'); };
   $('#stop').onclick = finish;
   document.querySelectorAll('.kb').forEach(k => k.onclick = async () => {
@@ -764,7 +763,9 @@ function fresh(){ talk.id++; closePen(); closeMic(); hush(); return talk.id; }
 function go(side){ const id = fresh(); if (talk.turn !== side) talk.pending = null; talk.turn = side; run(id); }
 async function run(id, typed){
   while (alive(id)){
-    const me = talk.turn, you = me === 'a' ? 'b' : 'a', w = LANG[pair[me]];
+    let me = talk.turn, you = me === 'a' ? 'b' : 'a', w = LANG[pair[me]];
+    // Both languages are understood at once: whoever speaks is recognised by the language, nobody has to wait for a turn.
+    const auto = talk.auto = OWN && !talk.deaf && !talk.ear && !writes(pair.a) && !writes(pair.b);
     let text = typed, ear = null; typed = '';
     if (!text){
       const typing = writes(pair[me]);
@@ -773,21 +774,32 @@ async function run(id, typed){
       if (!alive(id)) return;
       try {
         if (typing) text = await typeIn(me);
-        else { ear = listen(pair[me], t => { if (alive(id)) show(me, w.said, t, true); }, ownEar ? 600 : QUIET, GIVE_UP, () => { if (alive(id)) state('listen'); }); text = await ear.next(); }
+        else { const on = (t, l) => { if (!alive(id)) return; const x = auto && l === pair[you] ? you : me; if (t !== '…') show(x, LANG[pair[x]].said, t, true); }, ready = () => { if (alive(id)) state('listen'); };
+          ear = auto ? (closeMic(), recorder(pair[me], on, 560, GIVE_UP, ready, pair[you])) : listen(pair[me], on, ownEar ? 600 : QUIET, GIVE_UP, ready); text = await ear.next(); }
       }
       catch (e){
         if (ear) ear.stop();
         if (!alive(id)) return;
-        if (e.message === 'nohear' && SR){ ownEar = false; show(me, '', w.start); continue; }
+        if (e.message === 'nohear' && SR){ ownEar = false; talk.deaf = 1; show(me, '', w.start); continue; }
         if (/language-not-supported/.test(e.message)){ w.type = 1; continue; } // this phone does not know the language: write instead
         state('pause');
         show('a', '', e.message === 'net' ? LANG[pair.a].net : e.message === 'limit' ? LANG[pair.a].many : /not-allowed|audio-capture/.test(e.message) ? ui().nomic : ui().micerr);
         return;
       }
       if (!alive(id) || text === null) return;
+      if (auto && text && ear.lang === pair[you]){ [me, you] = [you, me]; w = LANG[pair[me]]; talk.turn = me; talk.pending = null; }
       if (!text){ state('pause'); return; } // nobody spoke for a while
       // "Lia, ..." is meant for her, unless a person with that name is talked about.
-      if (me === 'a' && LIAW.test(text) && text.replace(LIAW, '').trim()){
+      // Her name alone, on either side, makes her listen for a command in the owner's language.
+      let wish = LIAW.test(text) ? text.replace(LIAW, '').trim() : null;
+      if (wish !== null && (me === 'a' ? !wish : /^[^\p{L}]*(?:lia|liya|lija)(?!\p{L})/iu.test(text) && toks(wish).length < 5)){
+        if (ear) ear.stop(); talk.turn = 'a'; const ask = at().ask.split(/(?<=[.!])\s/)[0]; state('talk'); show('a', 'Lia', ask); await speak(ask, uiLang(), () => alive(id)); if (!alive(id)) return;
+        try { wish = await hear(pair.a, t => { if (alive(id)) show('a', w.said, t, true); }, 700, 9000, () => { if (alive(id)) state('listen'); }); } catch(e){ wish = ''; }
+        if (!alive(id) || wish === null) return; if (!wish) continue;
+        show('a', w.said, wish); state('think'); const got = await aside(wish, t => { state('talk'); show('a', 'Lia', t); });
+        if (!alive(id) || got === 'gone') return; continue;
+      }
+      if (me === 'a' && wish){
         if (ear) ear.stop(); show('a', w.said, text); state('think');
         const got = await aside(text, t => { state('talk'); show('a', 'Lia', t); });
         if (!alive(id) || got === 'gone') return;
@@ -795,13 +807,13 @@ async function run(id, typed){
         ear = null;
       }
     }
-    let r, err = null;
+    let r, err = null, plain = 0;
     for (;;){
       show(me, w.said, text);
       state('think');
       // The microphone stays open meanwhile: whoever goes on speaking is heard and the whole sentence is translated anew.
       const stop = new AbortController(), more = new Promise(go => { if (ear) ear.more = () => go('more'); });
-      const got = await Promise.race([api({ tilma:'say', from: pair[me], to: pair[you], text, before: talk.pending, log: talk.log.slice(-6).map(x => ({ l: x.from, s: x.text, t: x.out })) }, 25000, stop.signal).then(x => { r = x; }, e => { err = e; }), more]);
+      const got = await Promise.race([api({ tilma:'say', app: me === 'a' && !plain ? 1 : 0, from: pair[me], to: pair[you], text, before: talk.pending, log: talk.log.slice(-6).map(x => ({ l: x.from, s: x.text, t: x.out })) }, 25000, stop.signal).then(x => { r = x; }, e => { err = e; }), more]);
       if (!alive(id)) return;
       if (got !== 'more') break;
       stop.abort(); err = null; state('listen');
@@ -810,6 +822,13 @@ async function run(id, typed){
       err = null; if (next) text = next;
     }
     if (ear){ ear.stop(); await wait(60); if (!alive(id)) return; }
+    if (!err && r.state === 'app'){ // said to the app, not to the other person
+      const got = await aside(text, t => { state('talk'); show('a', 'Lia', t); });
+      if (!alive(id) || got === 'gone') return;
+      if (got === 'done') continue;
+      try { r = await api({ tilma:'say', from: pair[me], to: pair[you], text, before: talk.pending, log: [] }); } catch(e){ err = e; }
+      if (!alive(id)) return;
+    }
     if (err){
       const m = err.message === 'limit' ? w.many : w.net;
       show(me, '', m); state('talk'); await speak(m, pair[me], () => alive(id));
@@ -840,6 +859,7 @@ async function run(id, typed){
   }
 }
 function quit(){
+  dropMic(1);
   if (talk) fresh();
   talk = null;
   if (wake){ wake.release().catch(() => {}); wake = null; }
@@ -863,7 +883,7 @@ async function finish(){
 
 // ---------- Pages ----------
 // The name is drawn: rounded strokes, and the dot of the i is two speech bubbles.
-const NAME = '<svg class="name" viewBox="0 -6 180 72" role="img" aria-label="Dokulia" fill="none" stroke="#0B3B40" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="32.500" r="10"/><path d="M24 7v36"/><circle cx="46" cy="32.500" r="10"/><path d="M68 7v36M84 22L69 34M75 30l10 13M97 22v11q0 10 9.500 10t9.500-10M116 22v21M128 7v36M140 22v21"/><circle cx="162" cy="32.500" r="10"/><path d="M172 22v21"/><path d="M141.7 -5h7.6a3.2 3.2 0 0 1 3.2 3.2v4.1a3.2 3.2 0 0 1-3.2 3.2h-7.6a3.2 3.2 0 0 1-3.2-3.2v-4.1a3.2 3.2 0 0 1 3.2-3.2z" fill="#0F5F5C" stroke="none"/><path d="M137.0 1h7.6a3.2 3.2 0 0 1 3.2 3.2v4.1a3.2 3.2 0 0 1-3.2 3.2h-7.6a3.2 3.2 0 0 1-3.2-3.2v-4.1a3.2 3.2 0 0 1 3.2-3.2zM136.8 10.9h4.6l-4.6 4.6z" fill="#F0502E" stroke="#F4E2CA" stroke-width="2.6" paint-order="stroke"/></svg>';
+const NAME = '<svg class="name" viewBox="0 -6 180 72" role="img" aria-label="Dokulia" fill="none" stroke="#0B3B40" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="32.500" r="10"/><path d="M24 7v36"/><circle cx="46" cy="32.500" r="10"/><path d="M68 7v36M84 22L69 34M75 30l10 13M97 22v11q0 10 9.500 10t9.500-10M116 22v21"/><g stroke="#12837A"><path d="M128 7v36M140 22v21"/><circle cx="162" cy="32.500" r="10"/><path d="M172 22v21"/></g><path d="M141.7 -5h7.6a3.2 3.2 0 0 1 3.2 3.2v4.1a3.2 3.2 0 0 1-3.2 3.2h-7.6a3.2 3.2 0 0 1-3.2-3.2v-4.1a3.2 3.2 0 0 1 3.2-3.2z" fill="#0F5F5C" stroke="none"/><path d="M137.0 1h7.6a3.2 3.2 0 0 1 3.2 3.2v4.1a3.2 3.2 0 0 1-3.2 3.2h-7.6a3.2 3.2 0 0 1-3.2-3.2v-4.1a3.2 3.2 0 0 1 3.2-3.2zM136.8 10.9h4.6l-4.6 4.6z" fill="#F0502E" stroke="#F4E2CA" stroke-width="2.6" paint-order="stroke"/></svg>';
 // Two people talk, the robot between them translates. The greetings follow the chosen languages.
 const HELLO = { tr:'Merhaba!', de:'Hallo!', ru:'Привет!', en:'Hello!', fr:'Bonjour !', it:'Ciao!', uk:'Привіт!', es:'¡Hola!' };
 const SUB = { tr:'Çevir ve öğren', de:'Übersetzen & Lernen', ru:'Переводи и учись', en:'Translate & Learn', fr:'Traduire et apprendre', it:'Traduci e impara', uk:'Перекладай і вчись', es:'Traduce y aprende' };
@@ -901,7 +921,8 @@ function home(){
   document.title = 'Dokulia – ' + SUB[uiLang()];
   const side = (x, label) => `<button type="button" class="lang" dir="${dir(uiLang())}" data-side="${x}"><small>${label}</small><strong${langName(pair[x]).length > 7 ? ' class="s"' : ''}>${langName(pair[x])}${svg(DOWN, 16)}</strong></button>`;
   page('talk', `<div class="hero">${NAME.replace('</svg>', `<text class="sub" x="93" y="61" lang="${uiLang()}">${SUB[uiLang()]}</text></svg>`)}${scene()}</div>
-    <div class="pair">${side('a', u.mine)}<button type="button" id="start"><i>${svg(MICP, 44)}</i>${u.start}</button>${side('b', u.their)}</div>
+    <button type="button" id="start">${svg(MICP, 24)}${u.start}</button>
+    <div class="pair">${side('a', u.mine)}${side('b', u.their)}</div>
     <button type="button" class="tap2">${svg(MICP, 24)}<span class="notranslate" translate="no">Lia</span></button>
     ${EARS ? '' : `<div class="warn">${u.nosr}</div>`}
     ${book().done !== today() ? `<button type="button" class="nudge" id="nudge"><span class="liabox mini" data-lia="s"></span>${fill(neu().remindT, wordCount())}</button>` : ''}
@@ -1688,8 +1709,8 @@ function courseOn(){
 const PENI = '<path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8"/>', BULB = '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.700-1 1.300-1 2H9c0-.700-.2-1.300-1-2z"/>';
 async function chat(){
   wake1(); page('learn', '');
-  const x = lt(), n = turnNo, top = topicNow(), c = chat.c = { log: [], level: top.level, hint: null, typed: '', run: 0, words: [] };
-  $('#app').innerHTML = `<div id="chat"><div id="stage"><div class="up"><button type="button" id="out">${svg('<path d="M6 6l12 12M18 6 6 18"/>', 20)}${x.end}</button><span>${langName(pair.b)} ${top.step}</span></div><div class="liabox"></div><p id="mood" role="status"><span></span></p></div>
+  const x = lt(), n = turnNo, top = topicNow(), seen = ['seen', pair.b, top.step, top.i].join('.'), c = chat.c = { log: [], level: top.level, known: store.get(seen, []), hint: null, typed: '', run: 0, words: [] };
+  $('#app').innerHTML = `<div id="chat"><div id="stage"><div class="up"><button type="button" id="out">${svg('<path d="M6 6l12 12M18 6 6 18"/>', 20)}${x.end}</button><span>${top.step} ${top.t[0]} ${topicName(top.t)}</span></div><div class="liabox"></div><p id="mood" role="status"><span></span></p></div>
     <div id="day"></div><div id="says" aria-live="polite"></div>
     <div id="keys"><button type="button" class="side" id="help">${svg(BULB, 26)}${x.hint}</button><button type="button" id="hold" data-s="think">${svg(MICP, 40).replace('<svg', '<svg class="i1"')}${svg(EAR, 40).replace('<svg', '<svg class="i2"')}<svg class="i3" width="44" height="20" viewBox="0 0 44 20" fill="currentColor" aria-hidden="true"><circle cx="6" cy="10" r="5"/><circle cx="22" cy="10" r="5"/><circle cx="38" cy="10" r="5"/></svg>${svg('<path d="M8 5l11 7-11 7z"/>', 40).replace('<svg', '<svg class="i4"')}</button><button type="button" class="side" id="pen">${svg(PENI, 26)}${x.type}</button></div></div>`;
   liaIn($('#stage .liabox'));
@@ -1714,7 +1735,7 @@ async function chat(){
       state('think');
       let rest; const stop = new AbortController(), more = new Promise(go => { if (ear) ear.more = () => go('more'); });
       let r = null, err = null, early; const first = new Promise(go => { early = go; });
-      const got = await Promise.race([(rest = apiLive({ tilma:'chat', a: pair.a, b: pair.b, land: land(), level: c.level, step: top.step, topic: top.t[1], praised: praised ? 1 : 0, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, d => early(d), 25000, stop.signal)).then(v => { r = v; }, e => { err = e; }), first.then(d => { r = { mean:'', fix: null, hint: null, key: null, mood:'open', level: c.level, ...d, rest }; rest.catch(() => {}); }), more]);
+      const got = await Promise.race([(rest = apiLive({ tilma:'chat', a: pair.a, b: pair.b, land: land(), level: c.level, step: top.step, topic: top.t[1], known: c.known, praised: praised ? 1 : 0, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, d => early(d), 25000, stop.signal)).then(v => { r = v; }, e => { err = e; }), first.then(d => { r = { mean:'', fix: null, hint: null, key: null, mood:'open', level: c.level, ...d, rest }; rest.catch(() => {}); }), more]);
       if (!live(k)) return null;
       if (got !== 'more'){ if (err) throw err; if (text){ c.log.push({ me: 1, s: text }); tick(text); } return r; }
       stop.abort(); state('listen');
@@ -1736,7 +1757,7 @@ async function chat(){
       if (Date.now() - t0 < 60) await wait(Math.min(4500, 700 + p.t.length * 55)); // no voice for this language: time to read
       if (!live(k)) return;
     }
-    here = 0; const z = r.say[r.say.length - 1]; c.goal = c.log.length > 1 && c.level < 4 && z.l === 'b' ? z.t : '';
+    here = 0; r.say.forEach(p => { if (p.l === 'b' && p.t.length < 80) store.set(seen, [...store.get(seen, []).filter(y => y !== p.t), p.t].slice(-12)); }); const z = r.say[r.say.length - 1]; c.goal = c.log.length > 1 && c.level < 4 && z.l === 'b' ? z.t : '';
   }
   // A phrase she gave is checked at once on the phone: right gets a quick "great", almost right is said again slowly. Everything else is for her to answer.
   async function answer(k, text, ear){
@@ -1773,7 +1794,7 @@ async function chat(){
           if (!text){ ear.stop(); if (++silent > 2){ state('pause'); return; } if (silent === 1 && c.hint && !$('#says .fixed')) $('#says').insertAdjacentHTML('beforeend', `<p class="fixed h"><small>${x.hint}</small><b lang="${pair.b}">${esc(c.hint.t)}</b><small>${esc(c.hint.m)}</small></p>`); continue; }
           silent = 0;
         } else if (text) you(text);
-        const o = FIRSTQ[pair.b], m = FIRSTQ[pair.a], r = first && !text ? { say: [{ l:'b', t: o[0] }], mean: m[0], fix: null, hint: { t: o[1], m: m[1] }, key: null, mood:'wave', level: c.level } : await answer(k, text || '', ear); if (r === 1) continue;
+        const o = FIRSTQ[pair.b], m = FIRSTQ[pair.a], r = first && !text && top.step === 'A1' && top.i === 0 && !c.known.length ? { say: [{ l:'b', t: o[0] }], mean: m[0], fix: null, hint: { t: o[1], m: m[1] }, key: null, mood:'wave', level: c.level } : await answer(k, text || '', ear); if (r === 1) continue;
         if (ear) ear.stop();
         if (!r || !live(k)) return;
         if (r.act === 'none'){ c.log.pop(); $('#says .you')?.remove(); continue; } // it was meant for somebody else
@@ -1833,7 +1854,7 @@ function consent(then){
 }
 // After one touch she stays with the person: on every page she listens, answers and presses what is wanted.
 let hands = 0;
-const LIAW = /^\s*(?:(?:hey|hallo|hello|he|ey|selam|merhaba|привет|привіт|يا)[\s,]+)?(?:lia|liya|leah|lea|lija|lya|лия|лія|лиа|ليا|لیا)(?!\p{L})[\s,.!:]*/iu;
+const LIAW = /^\s*(?:(?:hey|hallo|hello|he|ey|selam|merhaba|привет|привіт|يا)[\s,]+)?(?:lia|liya|leah|lea|lija|lya|lîya|lie|mia|miya|ria|riya|nia|niya|naya|лия|лія|лиа|ليا|لیا)(?!\p{L})[\s,.!:]*/iu;
 const G = { log: [], run: 0, state: '', busy: 0, on: 0, last: '' };
 const assist = () => { wake1(); consent(() => { if ($('.hero') || $('.help')) assistant(); else if ($('.byher')) $('.byher').click(); else { hands = 1; G.rest = 0; G.log = []; greet(); } }); };
 // What can be pressed on the screen right now, with its own words.
@@ -1889,7 +1910,7 @@ async function obey(text, k, event, quietly){
   for (let i = 0; i < 4; i++){
     const n = turnNo, l = uiLang(), list = talk ? [] : spots(), ok = () => k === G.run;
     G.said = text; gstate('think');
-    const r = await api({ tilma:'do', a: l, b: pair.b, land: land(), text, event: event || '', did, where: talk ? 'live interpreting' : $('#camera') ? 'camera' : $('.help') || $('.hero') ? 'start' : document.querySelector('[aria-current]')?.dataset.t || '', facts: $('.byher') && G.doc ? G.doc.facts : '', page: talk ? '' : ($('.page') || $('#camera') || $('#app')).innerText.replace(/\s+/g, ' ').slice(0, 2500), screen: list.map(x => x.n), log: G.log.slice(-8) }, 25000);
+    const r = await api({ tilma:'do', names: { talk: ui().start, camera: neu().cam, docs: ui().docs, learn: ui().learn, words: lt().words, recs: ui().recs, write: ct().title }, a: l, b: pair.b, land: land(), text, event: event || '', did, where: talk ? 'live interpreting' : $('#camera') ? 'camera' : $('.help') || $('.hero') ? 'start' : document.querySelector('[aria-current]')?.dataset.t || '', facts: $('.byher') && G.doc ? G.doc.facts : '', page: talk ? '' : ($('.page') || $('#camera') || $('#app')).innerText.replace(/\s+/g, ' ').slice(0, 2500), screen: list.map(x => x.n), log: G.log.slice(-8) }, 25000);
     if (!ok()) return 'gone';
     if (r.act === 'none') return 'none';
     if (!i && text) G.log.push({ me: 1, s: text }); G.log.push({ me: 0, s: r.say || r.out });
@@ -1933,7 +1954,7 @@ async function guide(){
   }
 }
 // In a conversation, a lesson or an interpreted talk she is called by her name.
-async function aside(text, show){ const k = ++G.run; try { return await obey(text.replace(LIAW, ''), k, '', show); } catch(e){ return 'none'; } finally { if (hands && !G.rest) guide(); } }
+async function aside(text, show){ const k = ++G.run; if (talk){ hands = 1; G.rest = 0; } try { return await obey(text.replace(LIAW, '') || text, k, '', show); } catch(e){ return 'none'; } finally { if (hands && !G.rest) guide(); } }
 async function greet(){ const k = ++G.run, x = at(), first = !store.get('met', 0); store.set('met', 1); G.log = []; bar(); const t = first ? lt().hi.split('!')[0] + '! ' + x.ask : x.ask; gshow(t + ' ' + x.eg); await gsay(t, atLang(), k); if (k === G.run) guide(); }
 function helpPage(){
   calm(); const x = at(), u = ui();
@@ -1956,6 +1977,7 @@ function notesOn(){ document.querySelectorAll('[data-n]').forEach(b => { if (!b.
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) dropMic(); if (document.hidden && talk && talk.state !== 'pause'){ fresh(); state('pause'); } else if (document.hidden && !talk){ flow++; if ($('#chat')){ chat.c.run++; chat.back(); } closeMic(); hush(); if ($('#camera')) home(); } else if (!document.hidden){ stayOn(); if ($('#rep') && teach.redo) setTimeout(teach.redo, 400); } });
 for (const l in FULL){ UI[l] = FULL[l].ui; DESK[l] = FULL[l].desk; CT[l] = FULL[l].ct; NEW[l] = FULL[l].neu; SUB[l] = FULL[l].sub; }
+Object.assign(SUB, { tr:'AI çevirmen ve koç', de:'KI-Übersetzer & Coach', ru:'ИИ-переводчик и коуч', en:'AI Translator & Coach', fr:'Traducteur et coach IA', it:'Traduttore e coach AI', uk:'ШІ-перекладач і коуч', es:'Traductor y coach IA', pl:'Tłumacz i coach AI', ro:'Traducător și coach AI', sq:'Përkthyes dhe trajner AI', ar:'مترجم ومدرب ذكي', fa:'مترجم و مربی هوشمند' });
 // The owner's own phone: the password is checked by the server and lifts the daily limit in both apps.
 function ownerPage(note){
   page('talk', `${backBtn()}<h1>Sahip girişi</h1>${note ? `<div class="warn" role="alert">${note}</div>` : ''}<form id="own"><p><label for="pw">Şifren</label></p><input type="password" id="pw" autocomplete="current-password" maxlength="100" style="width:100%;min-height:56px;font-size:20px;border:0;border-radius:18px;padding:0 18px;background:#FFFFFF;color:#0B3B40"><div class="row"><button class="big gold">Tamam</button></div></form>`);
