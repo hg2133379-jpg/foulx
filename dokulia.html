@@ -115,10 +115,10 @@ textarea::placeholder{color:#5B5A48}
 .label{margin-bottom:0;color:#0F766E}
 .center{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;font-size:19px}
 .spin{color:#0F766E;animation:d 1.4s infinite}
-.tag2{font-size:20px;font-weight:700;color:#0F766E;margin:0}
+.seg.four{grid-template-columns:repeat(4,minmax(0,1fr))}.topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 18px}.topics button{border:3px solid transparent;border-radius:20px;background:#fff;color:#0B3B40;min-height:84px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:14px;font-weight:600;line-height:1.15;overflow-wrap:anywhere}.topics i{font-style:normal;font-size:32px;line-height:1.1}.topics .ok{background:#BFE6D8}.topics [aria-pressed=true]{border-color:#FF7A5C}.tag2{font-size:20px;font-weight:700;color:#0F766E;margin:0}
 .prog{height:8px;border-radius:4px;background:#CFE3DE;overflow:hidden;margin:8px 0 16px}.prog i{display:block;height:100%;background:#FF7A5C}
 .word{text-align:center;padding:26px 18px}.word .w{font-size:34px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}.word .m{font-size:22px;margin-bottom:16px}.word .soft{color:#42666A}
-#fb .goal{display:block;font-size:22px;margin-top:4px}#fb mark{background:#FF7A5C;color:#0B3B40;border-radius:6px;padding:0 5px}
+#fb .goal{display:block;font-size:22px;margin-top:4px}#says mark{background:#0B3B40;color:#fff;border-radius:7px;padding:0 6px}#fb mark{background:#FF7A5C;color:#0B3B40;border-radius:6px;padding:0 5px}
 #fb{min-height:28px;font-size:18px;font-weight:600}
 .item.two{display:flex;justify-content:space-between;align-items:center;gap:14px}.item.two span{text-align:end}
 .pickw{justify-content:center;min-height:66px}.pickw.yes{background:#BFE6D8;color:#0B3B40}.pickw.no{background:#F6C7BB}
@@ -168,7 +168,7 @@ textarea::placeholder{color:#5B5A48}
 #stage .up>*{pointer-events:auto;min-height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.82);padding:0 14px;font-weight:700;font-size:15px;display:flex;align-items:center;gap:6px}
 .touch{position:absolute;left:31%;right:29%;top:12%;bottom:15%;border:0;background:none;border-radius:40px;padding:0;z-index:2}.touch:focus-visible{outline:3px solid #0F5F5C}
 .tap2{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;margin:12px auto 0;border:0;border-radius:24px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:48px;padding:0 22px 0 16px}
-.call{position:fixed;z-index:3;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid #FF7A5C;background:#E2D0BC;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(11,59,64,.22)}.call .mini{width:60px;height:60px}
+.byher{display:flex;align-items:center;gap:12px;padding-inline-start:6px!important}.byher .mini{position:static;width:46px;height:46px;border-radius:50%;display:block;flex:none}.note{display:flex;gap:10px;align-items:center;justify-content:space-between;background:#fff;border-radius:20px;padding:12px 16px;margin:0 0 8px}.note p{margin:0;min-width:0;overflow-wrap:anywhere}.note small{color:#42666A}.note .line{flex:none}.call{position:fixed;z-index:3;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid #FF7A5C;background:#E2D0BC;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(11,59,64,.22)}.call .mini{width:60px;height:60px}
 #chat #stage{flex:0 0 34vh!important;min-height:140px}.help #says{flex:0 0 auto;max-height:44vh;min-height:104px}.help #stage{flex:1 1 0;min-height:120px}@media (max-height:760px){.help #acts{flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:none}.help #acts button{flex:none}}#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 14px 8px;max-width:620px;margin:0 auto;flex:none}#acts button{border:0;background:#fff;color:#0B3B40;border-radius:18px;min-height:44px;padding:0 13px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px}
 .bubble{transition:opacity .4s}.bubble.gone,.bubble:empty{display:none}
 #mood{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none}#mood span{display:inline-flex;align-items:center;gap:8px;background:#0F5F5C;color:#fff;border-radius:18px;padding:7px 16px;font-size:15px;font-weight:600}
@@ -350,6 +350,10 @@ function wavOf(parts, rate){
 }
 function base64(u){ let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }
 
+// Between two turns of a talk the microphone stays ready, so the first words are not lost. It closes with the page, on pause and after a while.
+let kept = null, keptT = 0;
+// The iPhone asks for permission anew each time the microphone opens: there one microphone stays ready, muted, for as long as the app is used.
+function dropMic(soft){ if (soft && IOS) return; clearTimeout(keptT); if (kept) kept.getTracks().forEach(t => t.stop()); kept = null; }
 // An open ear: next() gives the next whole utterance; more() is called when the person goes on speaking after that.
 function recorder(l, onText, pause, limit, onReady, alt){
   let over = false, stream = null, ctx = null, node = null, src = null, waiting = null, saved, frames = [], pre = [], secs = 0;
@@ -358,7 +362,7 @@ function recorder(l, onText, pause, limit, onReady, alt){
   const settle = (v, err) => { if (waiting){ const w = waiting; waiting = null; err ? w.reject(err) : w.resolve(v); } else saved = { v, err }; };
   const shut = () => {
     if (node){ node.onaudioprocess = null; try { node.disconnect(); src.disconnect(); } catch(e){} node = src = null; }
-    if (stream){ stream.getTracks().forEach(t => t.stop()); stream = null; }
+    if (stream){ if ((IOS || alt && $('#chat')) && !document.hidden && stream.getAudioTracks()[0]?.readyState === 'live'){ dropMic(); kept = stream; if (IOS) kept.getTracks().forEach(t => { t.enabled = false; }); keptT = setTimeout(() => dropMic(), IOS ? 120000 : 40000); } else stream.getTracks().forEach(t => t.stop()); stream = null; }
     if (ctx){ ctx.close().catch(() => {}); ctx = null; }
   };
   const end = (v, err) => { if (over) return; over = true; clearInterval(watch); if (stop) stop.abort(); shut(); if (mic === ear) mic = null; settle(v, err); };
@@ -370,15 +374,22 @@ function recorder(l, onText, pause, limit, onReady, alt){
     // The microphone is open but delivers nothing: open it again.
     if (opened && Date.now() - seen > 2500) reopen();
   }, 500);
-  function reopen(){ opened = 0; shut(); if (++tries > 3) return end('', new Error('mic')); setTimeout(open, 300); }
+  function reopen(){ opened = 0; shut(); dropMic(); if (++tries > 3) return end('', new Error('mic')); setTimeout(open, 300); }
+  // While the person is still talking, the words heard so far already appear.
+  let partBusy = 0, partAt = 0, said = 0;
+  async function part(){
+    partBusy = 1; partAt = secs; const mine = said;
+    try { const r = await api({ tilma:'hear', part: 1, lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 8000); if (!over && mine === said && r.text && !ear.done) onText(r.text + ' …'); } catch(e){ partAt = 1e9; }
+    partBusy = 0;
+  }
   async function send(){
     const mine = ++job; stop = new AbortController();
     try {
       const r = await api({ tilma:'hear', lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 25000, stop.signal);
       if (over || mine !== job) return;
       job = 0;
-      if (!r.text){ frames = []; pre = []; voiced = 0; secs = 0; return; } // only noise
-      onText(r.text); settle(r.text);
+      if (!r.text){ frames = []; pre = []; voiced = 0; secs = 0; said++; partAt = 0; ear.sent = false; return; } // only noise
+      ear.done = 1; onText(r.text); settle(r.text);
     } catch(e){ if (!over && mine === job) end('', new Error(e.message === 'limit' || e.message === 'nohear' ? e.message : 'net')); }
   }
   function sound(e){
@@ -397,8 +408,9 @@ function recorder(l, onText, pause, limit, onReady, alt){
     frames.push(d); secs += t;
     if (talking){ voiced += t; calmFor = loud > .12 ? 0 : calmFor; } else calmFor += t;
     if (loud > .2 && ear.sent && !calmFor){ // the person goes on speaking
-      ear.sent = false; if (job){ job = 0; if (stop) stop.abort(); } else { saved = null; if (ear.more) ear.more(); }
+      ear.sent = false; ear.done = 0; if (job){ job = 0; if (stop) stop.abort(); } else { saved = null; if (ear.more) ear.more(); }
     }
+    if (!ear.sent && !partBusy && secs - partAt > 1.1 && secs < 20 && calmFor < .15) part();
     if (!ear.sent && (calmFor * 1000 >= pause || secs > 28)){ ear.sent = true; loud = 0; send(); }
     if (secs > 29 && ear.sent){ frames = frames.slice(-Math.ceil(28 / t)); secs = frames.length * t; }
   }
@@ -406,7 +418,8 @@ function recorder(l, onText, pause, limit, onReady, alt){
     if (over) return;
     session('play-and-record');
     let s;
-    try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: IOS, noiseSuppression: true, autoGainControl: true } }); }
+    if (kept && kept.getAudioTracks()[0]?.readyState === 'live'){ s = kept; kept = null; clearTimeout(keptT); s.getTracks().forEach(t => { t.enabled = true; }); }
+    else try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
     catch(e){ return end('', new Error(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'not-allowed' : 'audio-capture')); }
     if (over){ s.getTracks().forEach(t => t.stop()); return; }
     stream = s;
@@ -439,8 +452,22 @@ async function api(body, ms = 25000, cut){
   } finally { clearTimeout(t); }
 }
 
+// The same, but the answer comes in two pieces: what she says first, the rest a moment later.
+async function apiLive(body, first, ms, cut){
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), ms);
+  if (cut) cut.addEventListener('abort', () => stop.abort());
+  try {
+    const res = await fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ ...body, live: 1, device, owner: store.get('owner', '') || undefined }), signal: stop.signal });
+    let buf = '', last = null; const take = l => { if (!l.trim()) return; const d = JSON.parse(l); if (d.error) throw new Error(d.error); if (d.first) first(d); else last = d; };
+    if (!res.body) take(await res.text());
+    else { const r = res.body.getReader(), dec = new TextDecoder(); for (;;){ const { done, value } = await r.read(); buf += done ? '' : dec.decode(value, { stream: true }); const ls = buf.split('\n'); buf = ls.pop(); ls.forEach(take); if (done) break; } take(buf); }
+    if (!last) throw new Error('net');
+    return last;
+  } finally { clearTimeout(t); }
+}
+
 // ---------- Speaking ----------
-function hush(){  if (window.speechSynthesis) speechSynthesis.cancel(); if (hush.end) hush.end(); }
+function hush(){  if (window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending || hush.end)) speechSynthesis.cancel(); /* a needless stop can swallow the next word */ if (hush.end) hush.end(); }
 // Lia speaks with a woman's voice wherever the device has one.
 const HER = /\b(anna|helena|petra|katja|hedda|seraphina|amala|yelda|emel|filiz|milena|katya|svetlana|irina|samantha|ava|allison|aria|jenny|zira|susan|amelie|audrey|denise|hortense|alice|elsa|federica|isabella|lesya|polina|monica|paulina|elvira|helena|laura|zosia|zofia|paulina|ioana|alina|andra|anila|laila|zariyah|salma|dilara|female)\b/i;
 async function voiceFor(l){
@@ -458,7 +485,10 @@ async function voiceFor(l){
 // Lia's own voice from the net: the same on every device, in every language with its own accent. Without it the voice of the phone speaks.
 // Written and spoken names differ: a Turkish voice reads "Lia" wrongly, "Liya" is right.
 const LIAS = ['Liya', 'liya', 'Li-ya', 'Lîya', 'Liyâ', 'Lia'];
-const sayable = (t, l) => l === 'tr' || l === 'az' ? t.replace(/\bLia\b/g, LIAS[store.get('lia', 1)] || 'liya').replace(/\bDokulia/g, 'Dokuliya') : l === 'en' ? t.replace(/\bLia\b/g, 'Leah') : t;
+// Long numbers are read digit by digit, as people do.
+const digits = t => t.replace(/\d{2,4}(?:[ ]\d{2,4}){2,}|\d{6,}/g, x => x.replace(/\D/g, '').split('').join(' '));
+const aloud = t => t.replace(/\s*\([^)\d]*\)/g, '');
+const sayable = (t, l) => sayName(digits(t), l), sayName = (t, l) => l === 'tr' || l === 'az' ? t.replace(/\bLia\b/g, LIAS[store.get('lia', 1)] || 'liya').replace(/\bDokulia/g, 'Dokuliya') : l === 'en' ? t.replace(/\bLia\b/g, 'Leah') : t;
 let soundCtx = null, noVoice = 0; const clips = new Map();
 const sound = () => soundCtx ||= new (window.AudioContext || window.webkitAudioContext)();
 function clip(text, l){
@@ -486,16 +516,17 @@ async function speak(text, l, live, rate = 1){
   speak.n = (speak.n || 0) + 1; try { return await speakNow(text, l, live, rate); } finally { speak.n--; speak.t = Date.now(); }
 }
 async function speakNow(text, l, live, rate = 1){
-  if (rate === 1 && l === uiLang()) rate = 1.15; // her own language may go at a natural pace
+  if (!text || !text.trim()) return;
+  if (rate === 1 && l === uiLang() && !IOS) rate = 1.08; // Android voices are a little slow
   if (lia || !(await voiceFor(l))?.voice) if (await speakNet(text, l, live)) return;
   const v = await voiceFor(l);
   if (!v || v.none || !live()) return;
-  if (IOS){ session('playback'); await wait(140); if (!live()) return; } // otherwise the first words are swallowed or very quiet
+  if (IOS && !kept && !mic){ session('playback'); await wait(140); if (!live()) return; } // otherwise the first words are swallowed or very quiet
   text = sayable(text, l);
   // Long texts are cut off by some browsers, so they are read in pieces. Short sentences stay together: every new piece costs a pause.
   const parts = [];
   for (const x of text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]){
-    if (parts.length && (parts[parts.length - 1] + x).length < 170) parts[parts.length - 1] += x; else parts.push(x);
+    if (parts.length && (parts[parts.length - 1] + x).length < (/iP(hone|ad|od)|Android/.test(navigator.userAgent) ? 600 : 170)) parts[parts.length - 1] += x; else parts.push(x);
   }
   for (const part of parts){
     if (!live()) return;
@@ -504,10 +535,12 @@ async function speakNow(text, l, live, rate = 1){
       u.lang = LANG[l].code; u.rate = rate; if (v.voice) u.voice = v.voice;
       // Phones sometimes swallow a sentence: start it once more, and never wait for longer than it can take.
       let going = false, t = setTimeout(end, 8000 + part.length * 120);
-      const s = setTimeout(() => { if (!going && hush.end === end && !speechSynthesis.speaking){ speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); } }, 2500);
-      if (lia) u.onboundary = e => { if (lia) lia.word(e.charIndex); };
-      u.onstart = () => { if (lia) lia.speak(u.text, rate); going = true; clearTimeout(t); t = setTimeout(end, 2500 + part.length * 120); };
-      function end(){ clearTimeout(t); clearTimeout(s); if (lia) lia.quiet(); if (hush.end === end) hush.end = null; done(); }
+      const s = setTimeout(() => { if (!going && hush.end === end && !speechSynthesis.speaking){ speechSynthesis.cancel(); speechSynthesis.resume(); speechSynthesis.speak(u); } }, 1200);
+      // The mouth starts with the sound: phones report the start a little too early.
+      let moved = 0, m = 0; const mouth = () => { clearTimeout(m); if (moved || hush.end !== end) return; moved = 1; if (lia) lia.speak(u.text, rate); };
+      if (lia) u.onboundary = e => { mouth(); if (lia) lia.word(e.charIndex); };
+      u.onstart = () => { m = setTimeout(mouth, IOS ? 420 : 260); going = true; clearTimeout(t); t = setTimeout(end, 2500 + part.length * 120); };
+      function end(){ clearTimeout(m); clearTimeout(t); clearTimeout(s); if (lia) lia.quiet(); if (hush.end === end) hush.end = null; done(); }
       hush.end = end; u.onend = u.onerror = end; speak.u = u;
       speechSynthesis.speak(u);
     });
@@ -740,7 +773,7 @@ async function run(id, typed){
       if (!alive(id)) return;
       try {
         if (typing) text = await typeIn(me);
-        else { ear = listen(pair[me], t => { if (alive(id)) show(me, w.said, t, true); }, ownEar ? 1000 : QUIET, GIVE_UP, () => { if (alive(id)) state('listen'); }); text = await ear.next(); }
+        else { ear = listen(pair[me], t => { if (alive(id)) show(me, w.said, t, true); }, ownEar ? 600 : QUIET, GIVE_UP, () => { if (alive(id)) state('listen'); }); text = await ear.next(); }
       }
       catch (e){
         if (ear) ear.stop();
@@ -892,7 +925,7 @@ function home(){
 const folderBtn = (k, name, n) => `<button type="button" class="folder" data-k="${k}">${svg(ICONS[k], 38)}<span>${name}</span><em>${n}</em></button>`;
 function recs(){
   const u = ui(), all = saved();
-  page('recs', `<h1>${u.recs}</h1><p class="muted">${u.sort}</p>` + Object.keys(GROUPS).map(g => { const n = all.filter(x => GROUPS[g].includes(x.k)).length; return g || n ? folderBtn(g, groupName(g), n) : ''; }).join(''));
+  page('recs', `<h1>${u.recs}</h1><p class="muted">${u.sort}</p>` + Object.keys(GROUPS).map(g => { const n = all.filter(x => GROUPS[g].includes(x.k)).length; return g || n ? folderBtn(g, groupName(g), n) : ''; }).join('') + notesBox()); notesOn();
   document.querySelectorAll('.folder').forEach(b => b.onclick = () => GROUPS[b.dataset.k].length > 1 ? group(b.dataset.k) : folder(b.dataset.k));
 }
 function group(g){
@@ -1163,7 +1196,7 @@ const door = (id, icon, title) => `<button type="button" class="door" id="${id}"
 let turnNo = 0;
 const still = n => n === turnNo;
 let flow = 0;
-function calm(){ turnNo++; flow++; closeMic(); hush(); camStop(); return turnNo; }
+function calm(){ turnNo++; flow++; closeMic(); dropMic(1); hush(); camStop(); return turnNo; }
 function wake1(){ try { sound().resume(); } catch(e){}  if (window.speechSynthesis){ const v = new SpeechSynthesisUtterance(' '); v.volume = 0; speechSynthesis.speak(v); } }
 const read = (t, l) => { closeMic(); hush(); const n = turnNo, f = ++flow; return speak(t, l, () => still(n) && f === flow); };
 const why = e => e.message === 'limit' ? dk().limit : dk().fail;
@@ -1240,28 +1273,41 @@ const warnTop = t => { const h = $('.page h1'); if (h) h.insertAdjacentHTML('aft
 async function readShots(){
   const mine = shots;
   busy('docs', dk().reading); const n = turnNo;
-  let r;
-  try { r = await api({ tilma:'doc', a: pair.a, land: land(), images: mine.map(x => x.slice(x.indexOf(',') + 1)) }, 90000); }
-  catch(e){ if (still(n)) shotPage(why(e)); return; }
+  // As soon as the meaning is clear it is shown and read aloud; dates and steps follow a moment later.
+  const rec = { t: Date.now(), a: pair.a, title: '', who: '', what: '', todo: [], until: '', facts: '', fields: [], lang: '', folder: 'GOV' };
+  const fillIn = r => Object.assign(rec, { title: r.title || ui().docs, who: r.who, what: r.what, todo: r.todo, until: r.until, legal: r.legal, lang: r.lang, folder: r.folder, facts: r.facts, fields: r.fields, form: r.kind === 'FORM' });
+  let open = 0, r; const all = apiLive({ tilma:'doc', a: pair.a, land: land(), images: mine.map(x => x.slice(x.indexOf(',') + 1)) }, f => { if (!still(n)) return; open = 1; fillIn(f); rec.wait = all; letter(rec, mine, 1); }, 90000);
+  try { r = await all; }
+  catch(e){ delete rec.wait; if (open){ if (G.doc === rec && $('.byher')) warnTop(why(e)); } else if (still(n)) shotPage(why(e)); return; }
   if (r.kind === 'BAD'){ if (still(n)){ shots = []; docs(); warnTop(dk().bad); } return; }
-  const rec = { t: Date.now(), a: pair.a, title: r.title || ui().docs, who: r.who, what: r.what, todo: r.todo, until: r.until, legal: r.legal, lang: r.lang, folder: r.folder, facts: r.facts, fields: r.fields, form: r.kind === 'FORM' };
+  const said = rec.what; fillIn(r); if (open) rec.what = said; delete rec.wait;
   store.set('docs', [rec, ...store.get('docs', [])].slice(0, 30));
-  if (still(n)) letter(rec, mine);
+  if (!open && still(n)) letter(rec, mine, 1); else if (G.doc === rec && $('.byher')) letter.paint();
 }
-function letter(x, pics){
-  const u = ui(), d = dk();
+function letter(x, pics, fresh){
+  const u = ui(), d = dk(); G.doc = x;
+  const card = () => `${x.who ? `<h3>${d.who}</h3><p>${esc(x.who)}</p>` : ''}<h3>${d.what}</h3><p>${esc(x.what)}</p>${x.todo.length ? `<h3>${d.todo}</h3><ol>${x.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}${x.until ? `<h3>${d.until}</h3><p class="date">${esc(x.until)}</p>` : ''}${x.wait ? '<p class="muted">…</p>' : ''}`;
+  const ways = () => x.wait ? '' : `${x.form && x.fields.length ? door('fill', ICONS.docs, d.fill) : ''}${door('answer', ICONS.talk, d.answer)}`;
+  letter.paint = () => { $('.card').innerHTML = card(); $('.doors').innerHTML = ways(); doors(); };
+  const doors = () => { if ($('#answer')) $('#answer').onclick = () => answer({ doc: x, pics, kind:'mail', say:'', qa:[] }); if ($('#fill')) $('#fill').onclick = () => pics ? fillForm(x, pics, 0) : warnTop(d.gone); };
   page('docs', `${backBtn(u.docs)}<h1>${esc(x.title)}</h1>
-    <div class="row"><button type="button" class="line" id="ear">${svg(EAR)}${d.listen}</button></div>
-    <div class="card" lang="${x.a}">${x.who ? `<h3>${d.who}</h3><p>${esc(x.who)}</p>` : ''}<h3>${d.what}</h3><p>${esc(x.what)}</p>${x.todo.length ? `<h3>${d.todo}</h3><ol>${x.todo.map(t => `<li>${esc(t)}</li>`).join('')}</ol>` : ''}${x.until ? `<h3>${d.until}</h3><p class="date">${esc(x.until)}</p>` : ''}</div>
+    <div class="row"><button type="button" class="line byher" id="ear"><span class="liabox mini" data-lia="s"></span>${d.listen}</button></div>
+    <div class="card" lang="${x.a}">${card()}</div>
     <p class="muted">${d.check}</p>
-    <div class="doors">${x.form && x.fields.length ? door('fill', ICONS.docs, d.fill) : ''}${door('answer', ICONS.talk, d.answer)}</div>
-    <div class="row"><button type="button" class="line" id="move">${neu().move}</button><button type="button" class="line" id="del">${u.del1 || u.del}</button></div>`);
+    <div class="doors">${ways()}</div>
+    <div class="row"><button type="button" class="line" id="move">${neu().move}</button><button type="button" class="line" id="del" aria-label="✕ ${esc(x.title)}">${svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', 22)}</button></div>`);
   $('.back').onclick = docs;
   $('#move').onclick = () => moveTo('docs', x, 'folder', () => letter(x, pics));
-  $('#ear').onclick = () => read([x.title + '.', x.what, ...x.todo, x.until ? d.until + ': ' + x.until : ''].join(' '), x.a);
-  $('#answer').onclick = () => answer({ doc: x, pics, kind:'mail', say:'', qa:[] });
-  if ($('#fill')) $('#fill').onclick = () => pics ? fillForm(x, pics, 0) : warnTop(d.gone);
-  if (hands) $('#ear').click();
+  // Lia reads the whole letter, then asks what to do about it and listens.
+  $('#ear').onclick = () => { wake1(); consent(async () => {
+    hands = 1; G.rest = 0; const n = turnNo, k = ++G.run, ok = () => still(n) && k === G.run; closeMic(); hush(); gshow(x.title); gstate('talk');
+    const read1 = l => speak(l.filter(Boolean).map(t => aloud(t).trim()).map(t => /[.!?]$/.test(t) ? t : t + '.').join(' '), x.a, ok);
+    await read1([x.title, x.what]); if (ok() && x.wait) await x.wait.then(() => wait(50), () => {}); if (!ok()) return;
+    await read1([...x.todo, x.until ? d.until + ': ' + x.until : '']);
+    if (ok()) told('You have just read this whole letter aloud to the user. Do not repeat it. In one or two short sentences say the one most important thing to do next, if there is one, and offer exactly what fits: write a reply, fill in the form, or note the date.');
+  }); };
+  doors();
+  if (hands || fresh) $('#ear').click();
   let sure = false;
   $('#del').onclick = () => { if (!sure){ sure = true; $('#del').textContent = u.sure; return; } store.set('docs', store.get('docs', []).filter(y => y.t !== x.t)); docs(); };
 }
@@ -1371,11 +1417,12 @@ function learn(end){
     ${bot(end === true ? x.bye : '')}
     <div class="row"><button type="button" class="big gold" id="free">${svg(MICP)}${lt().start}</button></div>
     <div class="row" style="justify-content:center"><button type="button" class="line" id="go">${lt().words}${done ? ' ✓' : ''}</button></div>
+    ${courseBox()}
     <label class="switch"><span>${x.remind}</span><input type="checkbox" role="switch" id="remind"${store.get('remind', 0) ? ' checked' : ''}></label>${calBox()}
     <p>${lt().lead}</p>
     ${b.all.length ? `<h2>${d.count}: ${b.all.length}</h2>${b.all.slice(-24).reverse().map(w => `<button type="button" class="item two" data-w="${esc(w.w)}"><strong lang="${pair.b}">${esc(w.w)}</strong><span>${esc(w.m)}</span></button>`).join('')}` : ''}
     <p class="muted">${d.pPriv}</p><p class="muted">${cut()[2]}</p>`);
-  $('#go').onclick = lesson; $('#free').onclick = chat; if (lia) lia.set('idle', 'wave', 1900);
+  courseOn(); $('#go').onclick = lesson; $('#free').onclick = chat; if (lia) lia.set('idle', 'wave', 1900);
   if (end !== true && !learn.said && LT[uiLang()]){ learn.said = 1; const ok = track(), t0 = Date.now(); wait(350).then(async () => { if (!ok()) return; await voice(lt().hi, uiLang(), ok, 1); if (ok() && Date.now() - t0 < 700 && $('#bub')) $('#bub').textContent = lt().hi; }); } // only spoken; written when the phone has no voice
   $('#remind').onchange = e => { store.set('remind', e.target.checked ? 1 : 0); $('#when').hidden = !e.target.checked; }; calOn();
   document.querySelectorAll('.item').forEach(x => x.onclick = () => read(x.dataset.w, pair.b));
@@ -1384,7 +1431,7 @@ function learn(end){
 const stale = b => b.day !== today() || !b.words.length || b.words[0].icon === undefined;
 async function dayWords(){
   let b = book(); if (!stale(b)) return b;
-  const r = await api({ tilma:'words', a: pair.a, b: pair.b, n: Math.min(12, 6 + 3 * Math.floor(b.days / 7)), talk: heard(), known: b.all.map(x => x.w) }, 60000);
+  const r = await api({ tilma:'words', step: way().at, topic: topicNow().t[1], a: pair.a, b: pair.b, n: Math.min(12, 6 + 3 * Math.floor(b.days / 7)), talk: heard(), known: b.all.map(x => x.w) }, 60000);
   b = { ...book(), day: today(), words: r.words.map(w => ({ ...w, icon: w.icon || '', pic: w.pic || '' })) }; keep(b); return b;
 }
 async function lesson(){
@@ -1445,7 +1492,7 @@ async function teach(w, next, from){
       $('#bub').textContent = p === 'w' ? x.now : x.sent;
       let t = '';
       const ready = () => { if (ok()){ live(true); face('ear'); } }; if (!ownEar) ready();
-      try { t = await hear(pair.b, y => { if (ok()) $('#fb').textContent = y; }, ownEar ? 1100 : 2000, ownEar ? 15000 : 12000, ready); }
+      try { t = await hear(pair.b, y => { if (ok()) $('#fb').textContent = y; }, ownEar ? 800 : 1500, ownEar ? 15000 : 12000, ready); }
       catch(e){ if (ok()){ live(false); face(''); $('#fb').textContent = /not-allowed|audio-capture/.test(e.message) ? ui().nomic : /^(net|limit)$/.test(e.message) ? why(e) : ui().micerr; } return; }
       if (!ok()) return;
       live(false); face('');
@@ -1609,37 +1656,65 @@ const lt = () => LT[uiLang()] || LT.en;
 
 // The talk begins at once, without waiting for the server: her first question and a possible answer.
 const FIRSTQ = {"tr": ["Merhaba! Bugün nasılsın?", "İyiyim, sen nasılsın?"], "de": ["Hallo! Wie geht es dir heute?", "Mir geht es gut, und dir?"], "ru": ["Привет! Как у тебя дела сегодня?", "Хорошо, а у тебя?"], "en": ["Hello! How are you today?", "I am fine, and you?"], "fr": ["Salut ! Comment vas-tu aujourd’hui ?", "Je vais bien, et toi ?"], "it": ["Ciao! Come stai oggi?", "Sto bene, e tu?"], "uk": ["Привіт! Як у тебе справи сьогодні?", "Добре, а в тебе?"], "es": ["¡Hola! ¿Cómo estás hoy?", "Estoy bien, ¿y tú?"], "ar": ["مرحباً! كيف حالك اليوم؟", "أنا بخير، وأنت؟"], "fa": ["سلام! امروز حالت چطوره؟", "خوبم، تو چطوری؟"], "pl": ["Cześć! Jak się dziś masz?", "Dobrze, a ty?"], "ro": ["Bună! Ce mai faci azi?", "Sunt bine, și tu?"], "sq": ["Përshëndetje! Si je sot?", "Jam mirë, po ti?"], "bg": ["Здравей! Как си днес?", "Добре съм, а ти?"], "sr": ["Zdravo! Kako si danas?", "Dobro sam, a ti?"], "hr": ["Bok! Kako si danas?", "Dobro sam, a ti?"], "pt": ["Olá! Como estás hoje?", "Estou bem, e tu?"], "nl": ["Hallo! Hoe gaat het vandaag met je?", "Het gaat goed, en met jou?"], "el": ["Γεια! Τι κάνεις σήμερα;", "Είμαι καλά, εσύ;"], "hu": ["Szia! Hogy vagy ma?", "Jól vagyok, és te?"], "cs": ["Ahoj! Jak se dnes máš?", "Mám se dobře, a ty?"], "sk": ["Ahoj! Ako sa dnes máš?", "Mám sa dobre, a ty?"], "sv": ["Hej! Hur mår du idag?", "Jag mår bra, och du?"], "vi": ["Xin chào! Hôm nay bạn thế nào?", "Tôi khỏe, còn bạn?"], "ur": ["السلام علیکم! آج آپ کیسے ہیں؟", "میں ٹھیک ہوں، اور آپ؟"], "hi": ["नमस्ते! आज आप कैसे हैं?", "मैं ठीक हूँ, और आप?"], "zh": ["你好！你今天怎么样？", "我很好，你呢？"], "az": ["Salam! Bu gün necəsən?", "Yaxşıyam, bəs sən?"], "ka": ["გამარჯობა! როგორ ხარ დღეს?", "კარგად ვარ, შენ?"], "ku": ["Silav! Îro tu çawa yî?", "Ez baş im, tu çawa yî?"], "ckb": ["سڵاو! ئەمڕۆ چۆنیت؟", "باشم، ئەی تۆ؟"], "ps": ["سلام! نن څنګه یې؟", "زه ښه یم، ته څنګه یې؟"], "ti": ["ሰላም! ሎሚ ከመይ ኣለኻ?", "ጽቡቕ ኣለኹ፣ ንስኻኸ?"]};
+// ---------- The way from A1 to B2: every level has its topics, one after the other ----------
+// [sign, for the teacher, Turkish, German, English]
+const COURSE = {
+  A1: [['🤝','greetings and introducing yourself','Tanışma','Kennenlernen','Meeting people'],['🔢','numbers, age, phone number','Sayılar','Zahlen','Numbers'],['👨‍👩‍👧','family and friends','Aile','Familie','Family'],['🕐','time, days of the week, daily routine','Saat ve günler','Uhrzeit und Tage','Time and days'],['🍞','food and drink, ordering in a cafe','Yemek ve içecek','Essen und Trinken','Food and drink'],['🛒','shopping, prices, quantities','Alışveriş','Einkaufen','Shopping'],['🏠','home, rooms, furniture','Ev','Wohnen','Home'],['👕','clothes, colours, sizes','Giysi ve renkler','Kleidung und Farben','Clothes and colours'],['🚌','bus and train, asking the way','Yol ve ulaşım','Wege und Verkehr','Getting around'],['🩺','body, being ill, at the doctor','Doktorda','Beim Arzt','At the doctor'],['💼','jobs and simple things at work','İş','Arbeit','Work'],['📅','making and moving an appointment','Randevu','Termine','Appointments']],
+  A2: [['🗓️','telling what you did yesterday and last week','Dün ne yaptın?','Was war gestern?','Yesterday'],['🏢','at a public office, simple forms','Resmi daire','Auf dem Amt','At an office'],['🔑','looking for a flat, talking to the landlord','Ev arama','Wohnungssuche','Finding a flat'],['📞','phone calls and messages','Telefon','Telefonieren','Phone calls'],['🏫','school and kindergarten, talking to teachers','Okul ve kreş','Schule und Kita','School'],['💊','pharmacy, describing complaints','Eczane','Apotheke','Pharmacy'],['🧳','travel and holidays','Seyahat','Reisen','Travel'],['🌦️','weather, seasons, clothes for it','Hava','Wetter','Weather'],['🎉','invitations, celebrations, saying yes or no','Davet','Einladungen','Invitations'],['🔧','something is broken, repairs, complaints','Arıza ve tamir','Reparatur','Repairs'],['⚽','hobbies, likes, comparing things','Hobiler','Hobbys','Hobbies'],['🎯','plans and wishes for the future','Planlar','Pläne','Plans']],
+  B1: [['🧑‍💼','job interview and your experience','İş görüşmesi','Vorstellungsgespräch','Job interview'],['💬','giving and explaining your opinion','Fikrini söyle','Meinung sagen','Your opinion'],['🧩','solving a problem or conflict politely','Sorun çözme','Probleme lösen','Solving problems'],['📰','news and media','Haberler','Nachrichten','News'],['🌍','environment and living together','Çevre','Umwelt','Environment'],['🥗','health and a good way of life','Sağlıklı yaşam','Gesund leben','Healthy living'],['🎓','training, courses, learning','Eğitim','Ausbildung','Education'],['📝','complaint and request, written and spoken','Şikâyet ve rica','Beschwerde und Bitte','Complaints'],['🏙️','city and country, comparing ways of life','Şehir ve köy','Stadt und Land','City and country'],['💶','contracts, insurance, money in everyday life','Sözleşme ve para','Verträge und Geld','Contracts and money'],['📖','telling a story or an experience','Hikâye anlatma','Geschichten erzählen','Telling a story'],['🗣️','short talk about a topic','Kısa sunum','Kleiner Vortrag','A short talk']],
+  B2: [['⚖️','discussing pros and cons','Artılar ve eksiler','Für und Wider','Pros and cons'],['🏛️','society and politics in neutral terms','Toplum','Gesellschaft','Society'],['💡','technology and future','Teknoloji','Technik','Technology'],['📊','describing figures and developments','Veriler','Zahlen beschreiben','Figures'],['👔','meetings and negotiations at work','Toplantı','Besprechungen','Meetings'],['🎭','culture, films, books','Kültür','Kultur','Culture'],['🧠','explaining something complicated simply','Açıklama','Erklären','Explaining'],['😄','idioms and humour','Deyimler','Redewendungen','Idioms'],['🔬','science and health in detail','Bilim','Wissenschaft','Science'],['✉️','formal letters and tone','Resmi yazışma','Förmlich schreiben','Formal writing'],['🧭','giving advice, imagining situations','Tavsiye','Ratschläge','Advice'],['🎤','presenting and answering questions','Sunum','Präsentieren','Presenting']]
+};
+const STEPS = Object.keys(COURSE);
+const way = () => ({ at: 'A1', done: {}, pick: -1, ...store.get('way.' + pair.b, {}) }), keepWay = w => store.set('way.' + pair.b, w);
+const doneIn = (w, s) => w.done[s] || [];
+// The topic of today: the chosen one, otherwise the first that is still open.
+function topicNow(){ const w = way(), d = doneIn(w, w.at), open = COURSE[w.at].findIndex((x, i) => !d.includes(i)), i = w.pick >= 0 ? w.pick : open < 0 ? Math.floor(Math.random() * 12) : open; return { step: w.at, level: STEPS.indexOf(w.at) + 1, i, t: COURSE[w.at][i] }; }
+const topicName = t => ({ tr: t[2], de: t[3], en: t[4] })[uiLang()] || '';
+function topicDone(step, i){ const w = way(), d = doneIn(w, step); if (!d.includes(i)) w.done[step] = [...d, i]; w.pick = -1; if (w.at === step && w.done[step].length === 12 && STEPS[STEPS.indexOf(step) + 1]){ w.at = STEPS[STEPS.indexOf(step) + 1]; fewer(); } keepWay(w); }
+// Another level needs other words; those of a finished day stay.
+function fewer(){ const b = book(); if (b.done !== today()) keep({ ...b, day: '' }); }
+function courseBox(){
+  const w = way(), d = doneIn(w, w.at), now = topicNow();
+  return `<div class="seg four" role="group">${STEPS.map(s => `<button type="button" data-s="${s}" aria-pressed="${s === w.at}">${s}${doneIn(w, s).length > 11 ? ' ✓' : ''}</button>`).join('')}</div>
+    <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="12" aria-valuenow="${d.length}"><i style="width:${d.length / 12 * 100}%"></i></div>
+    <div class="topics">${COURSE[w.at].map((t, i) => `<button type="button" data-i="${i}" class="${d.includes(i) ? 'ok' : ''}" aria-pressed="${i === now.i}" aria-label="${topicName(t) || t[4]}"><i aria-hidden="true">${t[0]}</i>${topicName(t) ? `<span>${topicName(t)}</span>` : ''}</button>`).join('')}</div>`;
+}
+function courseOn(){
+  document.querySelectorAll('.four button').forEach(b => b.onclick = () => { const w = way(); if (w.at !== b.dataset.s){ w.at = b.dataset.s; w.pick = -1; keepWay(w); fewer(); } const y = scrollY; learn(); scrollTo(0, y); });
+  document.querySelectorAll('.topics button').forEach(b => b.onclick = () => { keepWay({ ...way(), pick: +b.dataset.i }); chat(); });
+}
 // ---------- Free conversation with Lia ----------
 // Listens in both languages, waits until the person is done, answers aloud. A tap on Lia cuts in.
 const PENI = '<path d="M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M8 14h8"/>', BULB = '<path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.8.700-1 1.300-1 2H9c0-.700-.2-1.300-1-2z"/>';
 async function chat(){
   wake1(); page('learn', '');
-  const x = lt(), n = turnNo, c = chat.c = { log: [], level: store.get('level.' + pair.b, 1), hint: null, typed: '', run: 0, words: [] };
-  $('#app').innerHTML = `<div id="chat"><div id="stage"><div class="up"><button type="button" id="out">${svg('<path d="M6 6l12 12M18 6 6 18"/>', 20)}${x.end}</button><span>${langName(pair.b)}</span></div><div class="liabox"></div><p id="mood" role="status"><span></span></p></div>
+  const x = lt(), n = turnNo, top = topicNow(), c = chat.c = { log: [], level: top.level, hint: null, typed: '', run: 0, words: [] };
+  $('#app').innerHTML = `<div id="chat"><div id="stage"><div class="up"><button type="button" id="out">${svg('<path d="M6 6l12 12M18 6 6 18"/>', 20)}${x.end}</button><span>${langName(pair.b)} ${top.step}</span></div><div class="liabox"></div><p id="mood" role="status"><span></span></p></div>
     <div id="day"></div><div id="says" aria-live="polite"></div>
     <div id="keys"><button type="button" class="side" id="help">${svg(BULB, 26)}${x.hint}</button><button type="button" id="hold" data-s="think">${svg(MICP, 40).replace('<svg', '<svg class="i1"')}${svg(EAR, 40).replace('<svg', '<svg class="i2"')}<svg class="i3" width="44" height="20" viewBox="0 0 44 20" fill="currentColor" aria-hidden="true"><circle cx="6" cy="10" r="5"/><circle cx="22" cy="10" r="5"/><circle cx="38" cy="10" r="5"/></svg>${svg('<path d="M8 5l11 7-11 7z"/>', 40).replace('<svg', '<svg class="i4"')}</button><button type="button" class="side" id="pen">${svg(PENI, 26)}${x.type}</button></div></div>`;
   liaIn($('#stage .liabox'));
   const live = k => still(n) && c.run === k && !!$('#chat');
   const W = LANG[pair.a];
   const state = s => { c.state = s; $('#hold').dataset.s = s; $('#mood').dataset.s = s; $('#mood span').textContent = { listen: W.listen, think: c.log.length ? W.think : x.wake, talk: cut()[0], pause: x.on }[s]; $('#hold').setAttribute('aria-label', $('#mood span').textContent); if (lia){ lia.smile = s === 'listen' ? .6 : .5; if (s !== 'talk') lia.set({ listen:'listen', think:'think', pause:'idle' }[s]); } };
-  const chips = () => { $('#day').innerHTML = c.words.map(w => `<button type="button" data-w="${esc(w.w)}"${w.ok ? ' class="ok"' : ''}><i aria-hidden="true">${icon(w)}</i><span><b lang="${pair.b}">${esc(w.w)}${w.ok ? ' ✓' : ''}</b><small>${esc(w.m)}</small></span></button>`).join(''); document.querySelectorAll('#day button').forEach(b => b.onclick = () => { const k = ++c.run; closeMic(); hush(); state('talk'); speak(b.dataset.w, pair.b, () => live(k), .8).then(() => { if (live(k)) go(!c.log.length); }); }); };
+  const once = t => { const k = ++c.run; closeMic(); hush(); state('talk'); speak(t, pair.b, () => live(k), .8).then(() => { if (live(k)) go(!c.log.length); }); };
+  const chips = () => { $('#day').innerHTML = c.words.map(w => `<button type="button" data-w="${esc(w.w)}"${w.ok ? ' class="ok"' : ''}><i aria-hidden="true">${icon(w)}</i><span><b lang="${pair.b}">${esc(w.w)}${w.ok ? ' ✓' : ''}</b><small>${esc(w.m)}</small></span></button>`).join(''); document.querySelectorAll('#day button').forEach(b => b.onclick = () => once(b.dataset.w)); };
   const you = t => { let e = $('#says .you'); if (!e){ e = document.createElement('p'); e.className = 'you'; $('#says').append(e); } e.innerHTML = `<small>${x.you}</small>${esc(t)}`; $('#says').scrollTop = 9999; };
   const note = t => { $('#says').innerHTML = `<div class="warn" role="alert">${t}</div>`; };
   // Words of the day turn green once they were used.
   const tick = t => { const said = ' ' + toks(t).join(' ') + ' '; let some = 0; c.words.forEach(w => { if (w.ok) return; const k = toks(w.w), core = k.length > 1 && ART.test(k[0]) ? k.slice(1) : k; if (said.includes(' ' + core.join(' ') + ' ')){ w.ok = some = 1; } }); if (some){ chips(); if (c.words.every(w => w.ok)) dayDone(); } };
-  const show = r => {
+  const show = (r, again) => {
     // What she says stands in two boxes: the language to learn and the own one. The box she is reading from is bright.
     const parts = l => r.say.filter(p => p.l === l).map(p => esc(p.t)).join(' '), B = parts('b'), A = [parts('a'), B && r.mean && !parts('a').includes(r.mean) ? esc(r.mean) : ''].filter(Boolean).join('<br>');
     $('#says').classList.toggle('two', !!(A && B));
-    $('#says').innerHTML = (B ? `<div class="box bb" data-l="b"><small>${LANG[pair.b].name}</small><span lang="${pair.b}">${B}</span></div>` : '') + picCard(r.key) + (A ? `<div class="box ba" data-l="a"><small>${LANG[pair.a].name}</small>${A}</div>` : '') + (r.fix ? `<p class="fixed"><small>${x.right}</small><b lang="${pair.b}">${esc(r.fix.right)}</b><small>${esc(r.fix.why)}</small></p>` : ''); $('#says').scrollTop = 0;
+    $('#says').innerHTML = (B ? `<div class="box bb" data-l="b"><small>${LANG[pair.b].name}</small><span lang="${pair.b}">${B}</span></div>` : '') + picCard(r.key) + (A ? `<div class="box ba" data-l="a"><small>${LANG[pair.a].name}</small>${A}</div>` : '') + (r.fix ? `<p class="fixed"><small>${x.right}</small><b lang="${pair.b}">${esc(r.fix.right)}</b><small>${esc(r.fix.why)}</small></p>` : ''); if (again) document.querySelectorAll('#says .box').forEach(b => b.classList.toggle('now', b.dataset.l === c.at)); else $('#says').scrollTop = 0;
   };
-  async function ask(k, text, ear){
+  async function ask(k, text, ear, praised){
     // Until the answer is there the microphone stays open: whoever goes on speaking is heard.
     for (;;){
       state('think');
-      const stop = new AbortController(), more = new Promise(go => { if (ear) ear.more = () => go('more'); });
-      let r = null, err = null;
-      const got = await Promise.race([api({ tilma:'chat', a: pair.a, b: pair.b, land: land(), level: c.level, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, 25000, stop.signal).then(v => { r = v; }, e => { err = e; }), more]);
+      let rest; const stop = new AbortController(), more = new Promise(go => { if (ear) ear.more = () => go('more'); });
+      let r = null, err = null, early; const first = new Promise(go => { early = go; });
+      const got = await Promise.race([(rest = apiLive({ tilma:'chat', a: pair.a, b: pair.b, land: land(), level: c.level, step: top.step, topic: top.t[1], praised: praised ? 1 : 0, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, d => early(d), 25000, stop.signal)).then(v => { r = v; }, e => { err = e; }), first.then(d => { r = { mean:'', fix: null, hint: null, key: null, mood:'open', level: c.level, ...d, rest }; rest.catch(() => {}); }), more]);
       if (!live(k)) return null;
       if (got !== 'more'){ if (err) throw err; if (text){ c.log.push({ me: 1, s: text }); tick(text); } return r; }
       stop.abort(); state('listen');
@@ -1651,14 +1726,33 @@ async function chat(){
   async function talkOut(k, r){
     show(r); state('talk');
     if (lia){ lia.smile = r.mood === 'joy' ? .95 : .5; lia.set('talk', r.mood, 1500); }
+    let here = 1; if (r.rest) r.rest.then(f => { Object.assign(r, f, { say: r.say }); if (live(k) && here) show(r, 1); }, () => {});
     r.say.forEach(p => clip(p.t, p.l === 'b' ? pair.b : pair.a));
     for (const p of r.say){
       const l = p.l === 'b' ? pair.b : pair.a, t0 = Date.now(); document.querySelectorAll('#says .box').forEach(b => b.classList.toggle('now', b.dataset.l === p.l));
-      await speak(p.t, l, () => live(k), p.l === 'b' ? (c.level < 2 ? .95 : 1.05) : 1.15);
+      if (p.l === 'b' && r.say.length > 1){ await wait(c.level < 3 ? 420 : 150); if (!live(k)) return; } // a breath before the other language
+      c.at = p.l; await speak(p.t, l, () => live(k), p.l === 'b' ? [.8, .8, .88, 1, 1.05, 1.1][c.level] : 1);
       if (!live(k)) return;
       if (Date.now() - t0 < 60) await wait(Math.min(4500, 700 + p.t.length * 55)); // no voice for this language: time to read
       if (!live(k)) return;
     }
+    here = 0; const z = r.say[r.say.length - 1]; c.goal = c.log.length > 1 && c.level < 4 && z.l === 'b' ? z.t : '';
+  }
+  // A phrase she gave is checked at once on the phone: right gets a quick "great", almost right is said again slowly. Everything else is for her to answer.
+  async function answer(k, text, ear){
+    const g = c.goal, tries = c.tries || 0; c.goal = ''; c.tries = 0;
+    if (!g || !text || !ear) return ask(k, text, ear);
+    const miss = compare(text, { w: g, ex: g }, true), ok = () => live(k), N = neu();
+    if (!miss){
+      ear.stop(); const soon = ask(k, text, null, 1); soon.catch(() => {}); state('talk'); if (lia){ lia.smile = .95; lia.set('talk', 'joy', 1200); }
+      await speak(N.praise[Math.floor(Math.random() * N.praise.length)], uiLang(), ok); if (ok()) state('think'); return soon;
+    }
+    if (tries < 2 && unsure(text, g)){
+      ear.stop(); c.goal = g; c.tries = tries + 1; c.log.push({ me: 1, s: text }, { me: 0, s: g }); state('talk'); if (lia) lia.set('talk', 'point', 1500);
+      $('#says').innerHTML = `<div class="box bb now"><small>${LANG[pair.b].name}</small><span class="goal" lang="${pair.b}">${miss.html}</span></div><div class="box ba"><small>${LANG[pair.a].name}</small>${esc(N.nearly)}</div>`;
+      await speak(N.nearly, uiLang(), ok); if (!ok()) return null; await wait(250); await speak(g, pair.b, ok, .7); return ok() ? 1 : null;
+    }
+    return ask(k, text, ear);
   }
   // One round after the other; every tap that changes the course starts a new run.
   async function go(first){
@@ -1670,22 +1764,22 @@ async function chat(){
           const own = !!CTX && !!navigator.mediaDevices?.getUserMedia && !chat.deaf;
           if (!own && (!SR || LANG[pair.b].type)){ state('pause'); return; }
           const ready = () => { if (live(k)) state('listen'); }, on = t => { if (live(k)) you(t); };
-          ear = own ? (closeMic(), recorder(pair.b, on, 620, 16000, ready, pair.a)) : listen(pair.b, on, 950, 14000, ready);
+          ear = own ? (closeMic(), recorder(pair.b, on, 420, 16000, ready, pair.a)) : listen(pair.b, on, 950, 14000, ready);
           try { text = await ear.next(); }
           catch(e){ ear.stop(); if (!live(k)) return; if (e.message === 'nohear' && !chat.deaf){ chat.deaf = 1; continue; } throw e; }
           if (!live(k) || text === null) return;
           // Her own voice from the loudspeaker is no answer. In silence she waits and shows a sentence; she never talks on by herself.
-          if (text){ const last = [...c.log].reverse().find(y => !y.me), w = toks(text), own2 = new Set(toks(last ? last.s : '')); if (w.length > 2 && w.filter(z => own2.has(z)).length / w.length > .75){ text = ''; $('#says .you')?.remove(); } }
+          if (text){ const last = [...c.log].reverse().find(y => !y.me), w = toks(text), own2 = new Set(toks(last ? last.s : '')); if (!(c.goal && w.length <= toks(c.goal).length + 2) && w.length > 2 && w.filter(z => own2.has(z)).length / w.length > .75){ text = ''; $('#says .you')?.remove(); } }
           if (!text){ ear.stop(); if (++silent > 2){ state('pause'); return; } if (silent === 1 && c.hint && !$('#says .fixed')) $('#says').insertAdjacentHTML('beforeend', `<p class="fixed h"><small>${x.hint}</small><b lang="${pair.b}">${esc(c.hint.t)}</b><small>${esc(c.hint.m)}</small></p>`); continue; }
           silent = 0;
         } else if (text) you(text);
-        const o = FIRSTQ[pair.b], m = FIRSTQ[pair.a], r = first && !text ? { say: [{ l:'b', t: o[0] }], mean: m[0], fix: null, hint: { t: o[1], m: m[1] }, key: { e:'👋', w: '', m: '' }, mood:'wave', level: c.level } : await ask(k, text || '', ear);
+        const o = FIRSTQ[pair.b], m = FIRSTQ[pair.a], r = first && !text ? { say: [{ l:'b', t: o[0] }], mean: m[0], fix: null, hint: { t: o[1], m: m[1] }, key: null, mood:'wave', level: c.level } : await answer(k, text || '', ear); if (r === 1) continue;
         if (ear) ear.stop();
         if (!r || !live(k)) return;
         if (r.act === 'none'){ c.log.pop(); $('#says .you')?.remove(); continue; } // it was meant for somebody else
-        first = false; c.level = r.level; store.set('level.' + pair.b, r.level); c.hint = r.hint;
+        first = false;
         c.log.push({ me: 0, s: r.say.map(p => p.t).join(' ') });
-        await talkOut(k, r); document.querySelectorAll('#says .box').forEach(b => b.classList.remove('now'));
+        await talkOut(k, r); if (!live(k)) return; if (r.rest) await r.rest.catch(() => {}); if (!live(k)) return; c.hint = r.hint; if (c.log.filter(y => y.me).length === 8) topicDone(top.step, top.i); document.querySelectorAll('#says .box').forEach(b => b.classList.remove('now'));
         if (live(k) && r.act){ c.run++; if (r.act === 'close') learn(c.log.filter(y => y.me).length > 2); else ACTS[r.act](); return; }
         if (live(k)) await wait(80);
       }
@@ -1695,12 +1789,14 @@ async function chat(){
     }
   }
   chat.back = () => { if ($('#chat')) state('pause'); };
-  const tap = () => { if (c.state === 'talk' || c.state === 'pause') go(!c.log.length); else { c.run++; closeMic(); hush(); state('pause'); } };
+  const tap = () => { if (c.state === 'talk' || c.state === 'pause') go(!c.log.length); else { c.run++; closeMic(); dropMic(1); hush(); state('pause'); } };
   $('#hold').onclick = tap; $('#stage').onclick = e => { if (c.state === 'talk' && !e.target.closest('button')) tap(); };
+  // A tap on a sentence or a picture says it once more, slowly.
+  $('#says').onclick = e => { const b = e.target.closest('.box.bb,.key,.fixed'); if (!b) return; const t = (b.querySelector(`[lang="${pair.b}"]`) || {}).textContent; if (t) once(t); };
   $('#out').onclick = () => { c.run++; const good = c.log.filter(y => y.me).length > 2; learn(good); };
   $('#help').onclick = () => { if (!c.hint) return; const h = c.hint; c.run++; closeMic(); hush(); const k = c.run; const old = $('#says .fixed.h'); if (old) old.remove(); $('#says').insertAdjacentHTML('afterbegin', `<p class="fixed h"><small>${x.hint}</small><b lang="${pair.b}">${esc(h.t)}</b><small>${esc(h.m)}</small></p>`); $('#says').scrollTop = 0; state('talk'); if (lia) lia.set('talk', 'point', 1500); speak(h.t, pair.b, () => live(k), .8).then(() => { if (live(k)) go(); }); };
   $('#pen').onclick = async () => {
-    c.run++; closeMic(); hush(); state('pause'); const k = c.run;
+    c.run++; closeMic(); dropMic(1); hush(); state('pause'); const k = c.run;
     const { box, shut } = sheet(`<form><textarea rows="2" aria-label="${x.type}"></textarea><button class="big">OK</button></form>`, ' top');
     const f = box.querySelector('textarea'); f.focus();
     const send = e => { if (e) e.preventDefault(); const v = f.value.trim(); if (!v) return; shut(); if (live(k)){ c.typed = v; go(); } };
@@ -1739,7 +1835,7 @@ function consent(then){
 let hands = 0;
 const LIAW = /^\s*(?:(?:hey|hallo|hello|he|ey|selam|merhaba|привет|привіт|يا)[\s,]+)?(?:lia|liya|leah|lea|lija|lya|лия|лія|лиа|ليا|لیا)(?!\p{L})[\s,.!:]*/iu;
 const G = { log: [], run: 0, state: '', busy: 0, on: 0, last: '' };
-const assist = () => { wake1(); consent(() => { if ($('.hero') || $('.help')) assistant(); else { hands = 1; G.rest = 0; G.log = []; greet(); } }); };
+const assist = () => { wake1(); consent(() => { if ($('.hero') || $('.help')) assistant(); else if ($('.byher')) $('.byher').click(); else { hands = 1; G.rest = 0; G.log = []; greet(); } }); };
 // What can be pressed on the screen right now, with its own words.
 function spots(){
   const sheets = document.querySelectorAll('.shade .sheet'), root = sheets[sheets.length - 1] || $('#app'), list = [];
@@ -1793,7 +1889,7 @@ async function obey(text, k, event, quietly){
   for (let i = 0; i < 4; i++){
     const n = turnNo, l = uiLang(), list = talk ? [] : spots(), ok = () => k === G.run;
     G.said = text; gstate('think');
-    const r = await api({ tilma:'do', a: l, b: pair.b, land: land(), text, event: event || '', did, where: talk ? 'live interpreting' : $('#camera') ? 'camera' : $('.help') || $('.hero') ? 'start' : document.querySelector('[aria-current]')?.dataset.t || '', page: talk ? '' : ($('.page') || $('#camera') || $('#app')).innerText.replace(/\s+/g, ' ').slice(0, 2500), screen: list.map(x => x.n), log: G.log.slice(-8) }, 25000);
+    const r = await api({ tilma:'do', a: l, b: pair.b, land: land(), text, event: event || '', did, where: talk ? 'live interpreting' : $('#camera') ? 'camera' : $('.help') || $('.hero') ? 'start' : document.querySelector('[aria-current]')?.dataset.t || '', facts: $('.byher') && G.doc ? G.doc.facts : '', page: talk ? '' : ($('.page') || $('#camera') || $('#app')).innerText.replace(/\s+/g, ' ').slice(0, 2500), screen: list.map(x => x.n), log: G.log.slice(-8) }, 25000);
     if (!ok()) return 'gone';
     if (r.act === 'none') return 'none';
     if (!i && text) G.log.push({ me: 1, s: text }); G.log.push({ me: 0, s: r.say || r.out });
@@ -1802,6 +1898,7 @@ async function obey(text, k, event, quietly){
     const t = r.say || (r.act === 'press' || i ? '' : at().no); if (t){ if (quietly) quietly(t); gshow(t, '', r); await gsay(t, l, k); }
     if (!ok()) return 'gone';
     if (r.act === 'press'){ if (!still(n)) return 'gone'; const s = list[r.i]; press(s, r.out); did += (s ? s.n : '?') + (r.out ? ' = ' + r.out : '') + '; '; }
+    else if (r.act === 'note'){ store.set('notes', [{ t: Date.now(), s: r.out }, ...store.get('notes', [])].slice(0, 60)); if ($('#notes')) recs(); return 'done'; }
     else if (r.act === 'close'){ if (talk) finish(); else if ($('.help') || $('.hero')){ hands = 0; G.run++; home(); bar(); } else home(); return 'gone'; }
     else if (r.act === 'lang'){ if (uiLang() !== l){ if (talk){ drawTalk(); } else if ($('.help')) helpPage(); else home(); } else if (talk) drawTalk(); else if ($('.hero')) home(); return 'done'; }
     else if (ACTS[r.act]){ if (talk) finish(); ACTS[r.act](); did += 'opened ' + r.act + '; '; }
@@ -1821,7 +1918,7 @@ async function guide(){
       if (!text){
         if (writes(l) || !EARS){ G.rest = 1; gstate('pause'); return; }
         speak.open = 1; const now = turnNo;
-        try { text = await hear(uiLang(), t => { if (live()) gshow(t, 'you'); }, 700, 12000, () => { if (live()) gstate('listen'); }); } finally { speak.open = 0; }
+        try { text = await hear(uiLang(), t => { if (live()) gshow(t, 'you'); }, ownEar ? 500 : 700, 12000, () => { if (live()) gstate('listen'); }); } finally { speak.open = 0; }
         if (!live()) return;
         if (text === null){ await wait(120); continue; }
         if (!text){ if (++silent > 11){ G.rest = 1; gstate('pause'); return; } continue; }
@@ -1852,8 +1949,12 @@ function helpPage(){
   document.querySelectorAll('#acts button').forEach(b => b.onclick = () => ACTS[b.dataset.k]());
 }
 function assistant(){ hands = 1; G.rest = 0; helpPage(); greet(); }
+// ---------- Short notes she takes ----------
+const NOTE = { tr:'Notlar', de:'Notizen', ru:'Заметки', en:'Notes', fr:'Notes', it:'Note', uk:'Нотатки', es:'Notas', pl:'Notatki', ro:'Notițe', sq:'Shënime', ar:'ملاحظات', fa:'یادداشت‌ها' };
+const notesBox = () => { const l = store.get('notes', []); return l.length ? `<h2 id="notes">${NOTE[uiLang()] || NOTE.en}</h2>${l.map(x => `<div class="note"><p>${esc(x.s)}<br><small>${day(x.t)}</small></p><button type="button" class="line" data-n="${x.t}" aria-label="✕">${svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', 22)}</button></div>`).join('')}` : ''; };
+function notesOn(){ document.querySelectorAll('[data-n]').forEach(b => { if (!b.closest('.note')) return; let sure = false; b.onclick = () => { if (!sure){ sure = true; b.textContent = ui().sure; return; } store.set('notes', store.get('notes', []).filter(x => String(x.t) !== b.dataset.n)); recs(); }; }); }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden && talk && talk.state !== 'pause'){ fresh(); state('pause'); } else if (document.hidden && !talk){ flow++; if ($('#chat')){ chat.c.run++; chat.back(); } closeMic(); hush(); if ($('#camera')) home(); } else if (!document.hidden){ stayOn(); if ($('#rep') && teach.redo) setTimeout(teach.redo, 400); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) dropMic(); if (document.hidden && talk && talk.state !== 'pause'){ fresh(); state('pause'); } else if (document.hidden && !talk){ flow++; if ($('#chat')){ chat.c.run++; chat.back(); } closeMic(); hush(); if ($('#camera')) home(); } else if (!document.hidden){ stayOn(); if ($('#rep') && teach.redo) setTimeout(teach.redo, 400); } });
 for (const l in FULL){ UI[l] = FULL[l].ui; DESK[l] = FULL[l].desk; CT[l] = FULL[l].ct; NEW[l] = FULL[l].neu; SUB[l] = FULL[l].sub; }
 // The owner's own phone: the password is checked by the server and lifts the daily limit in both apps.
 function ownerPage(note){
