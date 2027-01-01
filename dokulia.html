@@ -170,7 +170,7 @@ textarea::placeholder{color:#5B5A48}
 .tap2{display:flex;align-items:center;justify-content:center;gap:8px;width:fit-content;margin:12px auto 0;border:0;border-radius:24px;background:#0F5F5C;color:#fff;font-weight:700;font-size:18px;min-height:48px;padding:0 22px 0 16px}
 .call{position:fixed;z-index:3;inset-inline-end:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:3px solid #FF7A5C;background:#E2D0BC;padding:0;overflow:hidden;box-shadow:0 6px 18px rgba(11,59,64,.22)}.call .mini{width:60px;height:60px}
 #chat #stage{flex:0 0 34vh!important;min-height:140px}.help #says{flex:0 0 auto;max-height:44vh;min-height:104px}.help #stage{flex:1 1 0;min-height:120px}@media (max-height:760px){.help #acts{flex-wrap:nowrap;overflow:auto;justify-content:flex-start;scrollbar-width:none}.help #acts button{flex:none}}#acts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 14px 8px;max-width:620px;margin:0 auto;flex:none}#acts button{border:0;background:#fff;color:#0B3B40;border-radius:18px;min-height:44px;padding:0 13px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:7px}
-.bubble{transition:opacity .4s}.bubble.gone{display:none}
+.bubble{transition:opacity .4s}.bubble.gone,.bubble:empty{display:none}
 #mood{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none}#mood span{display:inline-flex;align-items:center;gap:8px;background:#0F5F5C;color:#fff;border-radius:18px;padding:7px 16px;font-size:15px;font-weight:600}
 #mood[data-s=listen] span{background:#FF7A5C;color:#0B3B40}
 #says{flex:1 1 34%;min-height:0;overflow:auto;padding:14px 20px 4px;max-width:620px;width:100%;margin:0 auto}
@@ -1368,7 +1368,7 @@ const track = () => { const n = turnNo, f = ++flow; return () => still(n) && f =
 function learn(end){
   const u = ui(), d = dk(), x = neu(), b = book(), done = b.done === today();
   page('learn', `<h1>${u.learn}</h1><p class="tag2">${langName(pair.b)}</p>
-    ${bot(end === true ? x.bye : lt().hi)}
+    ${bot(end === true ? x.bye : '')}
     <div class="row"><button type="button" class="big gold" id="free">${svg(MICP)}${lt().start}</button></div>
     <div class="row" style="justify-content:center"><button type="button" class="line" id="go">${lt().words}${done ? ' ✓' : ''}</button></div>
     <label class="switch"><span>${x.remind}</span><input type="checkbox" role="switch" id="remind"${store.get('remind', 0) ? ' checked' : ''}></label>${calBox()}
@@ -1376,7 +1376,7 @@ function learn(end){
     ${b.all.length ? `<h2>${d.count}: ${b.all.length}</h2>${b.all.slice(-24).reverse().map(w => `<button type="button" class="item two" data-w="${esc(w.w)}"><strong lang="${pair.b}">${esc(w.w)}</strong><span>${esc(w.m)}</span></button>`).join('')}` : ''}
     <p class="muted">${d.pPriv}</p><p class="muted">${cut()[2]}</p>`);
   $('#go').onclick = lesson; $('#free').onclick = chat; if (lia) lia.set('idle', 'wave', 1900);
-  if (end !== true && !learn.said && LT[uiLang()]){ learn.said = 1; const ok = track(), t0 = Date.now(); wait(350).then(() => ok() && voice(lt().hi, uiLang(), ok, 1)); }
+  if (end !== true && !learn.said && LT[uiLang()]){ learn.said = 1; const ok = track(), t0 = Date.now(); wait(350).then(async () => { if (!ok()) return; await voice(lt().hi, uiLang(), ok, 1); if (ok() && Date.now() - t0 < 700 && $('#bub')) $('#bub').textContent = lt().hi; }); } // only spoken; written when the phone has no voice
   $('#remind').onchange = e => { store.set('remind', e.target.checked ? 1 : 0); $('#when').hidden = !e.target.checked; }; calOn();
   document.querySelectorAll('.item').forEach(x => x.onclick = () => read(x.dataset.w, pair.b));
   if (end === true) voice(x.bye, uiLang(), track());
