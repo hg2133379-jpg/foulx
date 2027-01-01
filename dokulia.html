@@ -1735,7 +1735,7 @@ async function chat(){
       state('think');
       let rest; const stop = new AbortController(), more = new Promise(go => { if (ear) ear.more = () => go('more'); });
       let r = null, err = null, early; const first = new Promise(go => { early = go; });
-      const got = await Promise.race([(rest = apiLive({ tilma:'chat', a: pair.a, b: pair.b, land: land(), level: c.level, step: top.step, topic: top.t[1], known: c.known, praised: praised ? 1 : 0, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, d => early(d), 25000, stop.signal)).then(v => { r = v; }, e => { err = e; }), first.then(d => { r = { mean:'', fix: null, hint: null, key: null, mood:'open', level: c.level, ...d, rest }; rest.catch(() => {}); }), more]);
+      const got = await Promise.race([(rest = apiLive({ tilma:'chat', fine: 1, a: pair.a, b: pair.b, land: land(), level: c.level, step: top.step, topic: top.t[1], known: c.known, praised: praised ? 1 : 0, text, words: c.words.filter(w => !w.ok).map(w => w.w), log: c.log.slice(-14) }, d => early(d), 25000, stop.signal)).then(v => { r = v; }, e => { err = e; }), first.then(d => { r = { mean:'', fix: null, hint: null, key: null, mood:'open', level: c.level, ...d, rest }; rest.catch(() => {}); }), more]);
       if (!live(k)) return null;
       if (got !== 'more'){ if (err) throw err; if (text){ c.log.push({ me: 1, s: text }); tick(text); } return r; }
       stop.abort(); state('listen');
