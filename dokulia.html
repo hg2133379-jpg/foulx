@@ -80,20 +80,21 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .own .side{flex:none;min-width:64px;min-height:48px;border:0;background:none;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 6px}
 .own .side:disabled{opacity:.4}
 /* The long thin button: its colour and both arrows show whose turn it is. */
-#hold{position:relative;width:100%;height:42px;border:0;border-radius:21px;background:#A5E0D5;padding:0 4px;display:flex;align-items:center;justify-content:space-between;gap:6px;transition:background .25s;font-weight:700;font-size:15px;line-height:1.1}
-#hold[data-d=b]{background:#FF7A5C}#hold[data-s=pause]{background:#fff}
-#hold .mid2{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+#hold{position:relative;width:100%;height:46px;border:0;border-radius:23px;background:#fff;padding:0 5px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:700;font-size:17px;line-height:1.1}
+#hold[data-d=b]{transform:rotate(180deg)}
+#hold[data-d=a][data-s=listen]{background:#7FD3C4}#hold[data-d=b][data-s=listen]{background:#FF7A5C}
+#hold .mid2{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;flex:1;overflow-wrap:anywhere}
 #hold .mid2 svg{display:none;flex:none;height:22px;width:auto}#hold[data-s=listen] .i1,#hold[data-s=talk] .i2,#hold[data-s=think] .i3,#hold[data-s=pause] .i4{display:block!important}#hold .mid2 .i3{height:12px}
-#hold .way{flex:none;width:60px;height:34px;border-radius:17px;background:#fff;display:flex;align-items:center;justify-content:center;gap:2px}#hold .way svg{flex:none}.wave{display:none;align-items:center;gap:5px;height:24px}#hold[data-s=listen] .wave{display:flex}.wave i{width:4px;height:22px;border-radius:2px;background:#151A19;animation:v 1.1s infinite ease-in-out}.wave i:nth-child(2),.wave i:nth-child(4){animation-delay:.18s}.wave i:nth-child(3){animation-delay:.36s}@keyframes v{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}#hold .ears .ar{transform:rotate(180deg)}
-#hold[data-d=b] .who .ar{transform:rotate(180deg)}#hold[data-d=b] .ears .ar{transform:none}#hold[data-s=pause] .way{visibility:hidden}
-#hold[data-s=listen] .who{animation:w 1s infinite}#hold[data-s=listen]::after{content:"";position:absolute;inset:0;border-radius:21px;border:3px solid #6CC9BA;animation:q 1.5s infinite ease-out}#hold[data-s=listen][data-d=b]::after{border-color:#FF7A5C}
+#hold .way{flex:none;width:36px;height:36px;border-radius:50%;background:#fff;display:none;align-items:center;justify-content:center}#hold[data-s=listen] .way{display:flex}#hold .way svg{animation:w 1.1s infinite ease-in-out}
+#hold[data-s=listen]::after{content:"";position:absolute;inset:0;border-radius:23px;border:3px solid #6CC9BA;animation:q 1.5s infinite ease-out}#hold[data-s=listen][data-d=b]::after{border-color:#FF7A5C}
+.half{border-radius:26px;transition:background .2s}.half.a.lit{background:#CDEFE8}.half.b.lit{background:#FFDDD3}
 #hold>svg{display:none;height:26px;width:auto}#hold>.i3{height:14px}#hold:not([data-d]){justify-content:center;max-width:340px;min-width:130px;height:46px;border-radius:23px}#hold:not([data-d])[data-s=listen]{background:#FF7A5C}#hold:not([data-d])[data-s=listen]::after{border-color:#FF7A5C}
-#phones svg{flex:none}@media (max-width:400px){.own{gap:4px}.own .side{padding:2px 2px}}@media (max-width:350px){#hold{font-size:14px}#hold .way{width:48px;gap:0}#hold .mid2{font-size:13px}#phones svg{display:none}}
-@keyframes w{0%,100%{opacity:1}50%{opacity:.25}}@keyframes q{from{transform:none;opacity:.95}to{transform:scale(1.02,1.35);opacity:0}}
+#phones svg{flex:none}@media (max-width:400px){.own{gap:4px}.own .side{padding:2px 2px}}@media (max-width:350px){#hold{font-size:14px}#hold .way{width:32px;height:32px}#hold .mid2{font-size:13px}#phones svg{display:none}}
+@keyframes w{0%,100%{opacity:1;transform:translateY(3px)}50%{opacity:.1;transform:translateY(-4px)}}@keyframes q{from{transform:none;opacity:.95}to{transform:scale(1.02,1.35);opacity:0}}
 .i3 circle{animation:d 1s infinite}.i3 circle:nth-child(2){animation-delay:.18s}.i3 circle:nth-child(3){animation-delay:.36s}
 @keyframes p{from{transform:scale(1);opacity:.9}to{transform:scale(1.22);opacity:0}}
 @keyframes d{0%,100%{opacity:.25}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){#hold::after,.way,.wave i,.i3 circle{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#hold::after,.way svg,.i3 circle{animation:none!important}}
 @media (max-width:350px){#tabs button{font-size:12px}.lang strong{font-size:15px}.lang{padding:10px 8px}.lang svg{display:none}.lang .s{font-size:14px}#start{font-size:16px;padding:6px 8px}}
 @media (max-height:620px){.half{padding:4px 10px}.half .txt{font-size:22px}}
 @media (max-height:460px){.half .foot{display:none}}
@@ -662,7 +663,6 @@ function langName(l){
 let talk = null, wake = null;
 const svg = (d, w = 26, x = '') => `<svg ${x}width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const KEYB = '<rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.500 14h9"/>', PHONES = '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.500"/><rect x="17" y="14" width="4" height="6" rx="1.500"/>';
-const EARP = '<path d="M7 9a5.500 5.500 0 0 1 11 0c0 4-3.500 4.800-3.500 8a3.200 3.200 0 0 1-6 1.500M10 9.500a2.500 2.500 0 0 1 5 0c0 1.800-1.800 2-1.800 3.500"/>';
 const WAY = '<path d="M12 4v15M5.500 12.500L12 19l6.500-6.500"/>';
 const DOWN = '<path d="M6 9l6 6 6-6"/>', MICP = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/>';
 function show(side, label, text, live){
@@ -672,8 +672,15 @@ function show(side, label, text, live){
   t.className = 'txt' + (text.length > 200 ? ' l' : text.length > 95 ? ' m' : '');
   const box = h.querySelector('.mid'); box.scrollTop = live ? box.scrollHeight : 0;
 }
-// Left the microphone: its arrow points to the one who speaks. Right the ear: its arrow points to the one who listens. Both turn round together.
-function point(x){ const b = $('#hold'); if (b) b.dataset.d = x; }
+// One thing at a time. The button turns to the person it is meant for and says it in their language:
+// coloured with a microphone = speak now, white with a loudspeaker = Lia is speaking to you. The half of the one who may speak is lit.
+function point(x){
+  const b = $('#hold'); if (!b || !talk) return;
+  const s = talk.state, l = s === 'pause' ? uiLang() : pair[x], w = LANG[l];
+  b.dataset.d = s === 'pause' ? 'a' : x;
+  const t = b.querySelector('.say'); t.textContent = s === 'pause' ? ui().resume : s === 'listen' ? w.listen : s === 'talk' ? w.talk : ''; t.lang = l; t.dir = dir(l);
+  for (const k of ['a', 'b']) $('#h' + k).classList.toggle('lit', s === 'listen' && k === x);
+}
 // Two soft ticks: your turn. The other side sounds a little higher. Too short to be taken for speech.
 function chime(x){
   try {
@@ -693,17 +700,16 @@ function state(s, to){
     h.classList.toggle('on', on);
     h.querySelector('.st').textContent = s === 'listen' ? (on ? w.listen : w.wait) : s === 'talk' && x === 'a' ? cut()[0] : w[s];
   }
-  const b = $('#hold'), mine = talk.auto && OWN, say = s === 'pause' ? ui().resume : ''; // signs are enough, only the pause needs a word
+  const b = $('#hold'), mine = talk.auto && OWN;
   if (s === 'listen' && old !== 'listen') chime(talk.turn);
-  point(s === 'talk' && to ? (to === 'a' ? 'b' : 'a') : talk.turn);
+  point(s === 'talk' && to || (s === 'talk' && talk.last && talk.last.lang === pair.b ? 'b' : s === 'talk' ? 'a' : talk.turn));
   b.dataset.s = s; b.setAttribute('aria-label', s === 'pause' ? ui().resume : s === 'talk' ? cut()[0] : s === 'listen' && mine ? AUTO[uiLang()] || AUTO.en : ui().hold);
-  b.querySelector('.say').textContent = say;
   $('#mine').classList.toggle('off', mine || s === 'think' || s === 'listen' && talk.turn === 'a');
   $('#again').disabled = !talk.last;
 }
 function drawTalk(){
   const half = x => { const w = LANG[pair[x]]; return `<section class="half ${x}" id="h${x}" lang="${pair[x]}" dir="${dir(pair[x])}"><div class="top"><button type="button" class="chip" data-side="${x}" aria-label="${w.pick}: ${w.name}">${w.name}${svg(DOWN, 18)}</button><button type="button" class="kb" data-kb="${x}" aria-label="⌨">${svg(KEYB, 24)}</button><span class="st" role="status"></span></div><div class="mid"><div><div class="lab"></div><div class="txt">${w.start}</div></div></div>${x === 'a' ? `<div class="own"><button type="button" class="side" id="stop">${svg('<path d="M6 6l12 12M18 6L6 18"/>', 24)}${ui().stop}</button><button type="button" id="phones" aria-pressed="${!!talk.ear}">${svg(PHONES, 22)}${neu().ear}</button><button type="button" id="mine" class="off">${w.mine}</button><button type="button" class="side" id="again" disabled>${svg('<path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/>', 24)}${ui().again}</button></div>` : `<div class="foot">${w.note}</div>`}</section>`; };
-  $('#app').innerHTML = `<div id="live" dir="ltr">${half('b')}<div id="bar"><button type="button" id="hold" data-d="a"><i class="way who">${svg(MICP, 20)}${svg(WAY, 22, 'class="ar" ')}</i><span class="mid2"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>${svg('<path d="M4 10v4h3l5 4V6L7 10zM15.500 9.500a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10"/>', 22, 'class="i2" ')}<svg class="i3" width="42" height="12" viewBox="0 6 24 12" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="12" r="3"/></svg>${svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>', 22, 'class="i4" ')}<span class="say" dir="${dir(uiLang())}"></span></span><i class="way ears">${svg(EARP, 20)}${svg(WAY, 22, 'class="ar" ')}</i></button></div>${half('a')}</div>`;
+  $('#app').innerHTML = `<div id="live" dir="ltr">${half('b')}<div id="bar"><button type="button" id="hold" data-d="a"><i class="way">${svg(WAY, 26)}</i><span class="mid2">${svg(MICP, 22, 'class="i1" ')}${svg('<path d="M4 10v4h3l5 4V6L7 10zM15.500 9.500a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10"/>', 22, 'class="i2" ')}<svg class="i3" width="42" height="12" viewBox="0 6 24 12" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="12" cy="12" r="3"/><circle cx="19" cy="12" r="3"/></svg>${svg('<path d="M8 5l11 7-11 7z" fill="currentColor"/>', 22, 'class="i4" ')}<span class="say"></span></span><i class="way">${svg(WAY, 26)}</i></button></div>${half('a')}</div>`;
   $('#mine').onclick = () => go('a');
   $('#hb').onclick = e => { if (talk.state !== 'think' && !e.target.closest('.chip,.kb')) go('b'); };
   $('#again').onclick = async () => { const l = talk.last; if (!l || talk.state === 'think') return; const id = fresh(); state('talk'); await speak(l.text, l.lang, () => alive(id)); if (alive(id)) run(id); };
