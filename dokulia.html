@@ -370,10 +370,11 @@ function askTwice(body, ms, cut, after = 2500){
     one(); t = setTimeout(one, after);
   });
 }
+let roomNoise = .004; // how loud this room is when nobody speaks
 // An open ear: next() gives the next whole utterance; more() is called when the person goes on speaking after that.
 function recorder(l, onText, pause, limit, onReady, alt){
   let over = false, stream = null, ctx = null, node = null, src = null, waiting = null, saved, frames = [], pre = [], secs = 0;
-  let floor = .004, loud = 0, voiced = 0, calmFor = 0, seen = 0, blank = 0, tries = 0, job = 0, stop = null, opened = 0;
+  let floor = Math.min(.02, roomNoise), level = 0, before = '', noisy = 0; const ring = []; let loud = 0, voiced = 0, calmFor = 0, seen = 0, blank = 0, tries = 0, job = 0, stop = null, opened = 0;
   const from = Date.now(), ear = { more: null };
   const settle = (v, err) => { if (waiting){ const w = waiting; waiting = null; err ? w.reject(err) : w.resolve(v); } else saved = { v, err }; };
   const shut = () => {
@@ -394,18 +395,27 @@ function recorder(l, onText, pause, limit, onReady, alt){
   // While the person is still talking, the words heard so far already appear.
   let partBusy = 0, partAt = 0, said = 0, last = 0, count = 0;
   async function part(){
-    partBusy = 1; partAt = secs; const mine = said;
-    try { const r = await api({ tilma:'hear', part: 1, lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 8000); if (!over && mine === said && r.text && !ear.done) onText(r.text + ' …', r.lang); } catch(e){ partAt = 1e9; }
+    partBusy = 1; partAt = secs; const mine = said, upTo = voiced;
+    try { const r = await api({ tilma:'hear', part: 1, lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 8000); if (!over && mine === said && r.text && !ear.done){ if (ear.sent && voiced - upTo < .1){ job = 0; take(r); } // nothing was said after this look: it is already the whole sentence
+      else { onText(r.text + ' …', r.lang); same(r); } } } catch(e){ partAt = 1e9; }
     partBusy = 0;
   }
+  // It still sounds loud, but no new words have come since the last look: the sentence is finished, the rest is noise.
+  function same(r){
+    const t = toks(r.text).join(' ');
+    if (t && t === before && !ear.sent && !ear.done){ noisy = 1; ear.sent = true; take(r); }
+    before = t;
+  }
+  function take(r){ ear.done = 1; ear.lang = r.lang; onText(r.text, r.lang); settle(r.text); }
   async function send(){
+    if (ear.hush) ear.hush(1); // heard the end: the screen shows it at once
     const mine = job = last = ++count; partAt = secs; stop = new AbortController();
     try {
       const r = await askTwice({ tilma:'hear', lang: l, alt, audio: base64(wavOf(frames, ear.rate)) }, 25000, stop.signal);
-      if (over || mine !== job){ if (!over && mine === last && r.text && !ear.done && !ear.sent) onText(r.text + ' …', r.lang); return; } // the person went on speaking: it is at least shown
+      if (over || mine !== job){ if (!over && mine === last && r.text && !ear.done && !ear.sent){ onText(r.text + ' …', r.lang); same(r); } return; } // the person went on speaking: it is at least shown
       job = 0;
-      if (!r.text){ frames = []; pre = []; voiced = 0; secs = 0; said++; partAt = 0; ear.sent = false; return; } // only noise
-      ear.done = 1; ear.lang = r.lang; onText(r.text, r.lang); settle(r.text);
+      if (!r.text){ frames = []; pre = []; voiced = 0; secs = 0; said++; partAt = 0; before = ''; ear.sent = false; if (ear.hush) ear.hush(0); return; } // only noise
+      take(r);
     } catch(e){ if (!over && mine === job) end('', new Error(e.message === 'limit' || e.message === 'nohear' ? e.message : 'net')); }
   }
   function sound(e){
@@ -413,8 +423,13 @@ function recorder(l, onText, pause, limit, onReady, alt){
     const d = new Float32Array(e.inputBuffer.getChannelData(0)); let q = 0; for (const x of d) q += x * x;
     const v = Math.sqrt(q / d.length), t = d.length / ear.rate;
     if (v > 0){ seen = Date.now(); } 
-    const talking = v > Math.max(.006, floor * 2.8);
+    // Speech has gaps, a fan, a street or other people in the background do not: what never gets quiet is the room.
+    ring.push(v); if (ring.length * t > 1.5) ring.shift();
+    const low = ring.length * t > .4 ? Math.min(...ring) : 0;
+    const talking = v > Math.max(.006, floor * 2.8, low * 2.3, level * .1);
+    level = voiced ? Math.max(level * .996, v) : 0;
     if (!talking || !voiced) floor = v < floor ? floor * .8 + v * .2 : Math.min(.05, floor * .985 + v * .015);
+    if (!talking) roomNoise = floor;
     loud = talking ? loud + t : Math.max(0, loud - t);
     if (!voiced){ // a little sound from before the first word is kept
       pre.push(d); if (pre.length * t > .7) pre.shift();
@@ -423,8 +438,8 @@ function recorder(l, onText, pause, limit, onReady, alt){
     }
     frames.push(d); secs += t;
     if (talking){ voiced += t; calmFor = loud > .12 ? 0 : calmFor; } else calmFor += t;
-    if (loud > .2 && ear.sent && !calmFor){ // the person goes on speaking
-      ear.sent = false; ear.done = 0; if (job) job = 0; else { saved = null; if (ear.more) ear.more(); }
+    if (loud > .2 && ear.sent && !calmFor && !noisy){ // the person goes on speaking
+      ear.sent = false; ear.done = 0; if (ear.hush) ear.hush(0); if (job) job = 0; else { saved = null; if (ear.more) ear.more(); }
     }
     if (!ear.sent && !partBusy && secs - partAt > 1.1 && secs < 20 && calmFor < .15) part();
     if (!ear.sent && (calmFor * 1000 >= pause || secs > 28)){ ear.sent = true; loud = 0; send(); }
@@ -681,6 +696,12 @@ function point(x){
   const t = b.querySelector('.say'); t.textContent = s === 'pause' ? ui().resume : s === 'listen' ? w.listen : s === 'talk' ? w.talk : ''; t.lang = l; t.dir = dir(l);
   for (const k of ['a', 'b']) $('#h' + k).classList.toggle('lit', s === 'listen' && k === x);
 }
+// The sentence is over, the words are being worked out: dots at once instead of "I am listening". Whoever goes on speaking gets the light back.
+function quiet(q){
+  const b = $('#hold'); if (!b) return;
+  b.dataset.s = q ? 'think' : 'listen';
+  if (q){ b.querySelector('.say').textContent = ''; for (const k of ['a', 'b']) $('#h' + k).classList.remove('lit'); } else point(talk.turn);
+}
 // Two soft ticks: your turn. The other side sounds a little higher. Too short to be taken for speech.
 function chime(x){
   try {
@@ -815,8 +836,10 @@ async function run(id, typed){
       if (!alive(id)) return;
       try {
         if (typing) text = await typeIn(me);
-        else { const on = (t, l) => { if (!alive(id)) return; const x = auto && l === pair[you] ? you : me; if (t !== '…'){ show(x, LANG[pair[x]].said, t, true); if (talk.state === 'listen') point(x); } }, ready = () => { if (alive(id)) state('listen'); };
-          ear = auto ? (closeMic(), recorder(pair[me], on, 320, GIVE_UP, ready, pair[you])) : listen(pair[me], on, ownEar ? 600 : QUIET, GIVE_UP, ready); text = await ear.next(); }
+        else { const on = (t, l) => { if (!alive(id)) return; const x = auto && l === pair[you] ? you : me; if (t !== '…'){ show(x, LANG[pair[x]].said, t, true); if (talk.state === 'listen' && $('#hold').dataset.s === 'listen') point(x); } }, ready = () => { if (alive(id)) state('listen'); };
+          ear = auto ? (closeMic(), recorder(pair[me], on, 240, GIVE_UP, ready, pair[you])) : listen(pair[me], on, ownEar ? 600 : QUIET, GIVE_UP, ready);
+          if (auto) ear.hush = q => { if (alive(id) && talk.state === 'listen') quiet(q); };
+          text = await ear.next(); }
       }
       catch (e){
         if (ear) ear.stop();
