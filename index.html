@@ -902,8 +902,8 @@ function runFigures(){
   };
   step(performance.now());
 }
-// Every move has its own clip (6 s loop) and poster in /videolar. If a file is missing, the drawn figure takes its place.
-const clipSrc = (id, ext) => 'videolar/' + id + '.' + ext;
+// Every move has its own clip (6 s loop) and poster next to this page. If a file is missing, the drawn figure takes its place.
+const clipSrc = (id, ext) => id + '.' + ext;
 const media = m => `<img src="${clipSrc(m.id, 'jpg')}" alt="" loading="lazy" width="640" height="360" data-pic="${m.id}">`;
 const clip = (m, hold) => { const still = matchMedia('(prefers-reduced-motion:reduce)').matches; return `<video class="clip" data-clip="${m.id}" src="${clipSrc(m.id, 'mp4')}" poster="${clipSrc(m.id, 'jpg')}" muted loop playsinline${still ? ' controls preload="none"' : hold ? ' preload="auto"' : ' autoplay'} aria-label="${m.n[L()]}"></video>`; };
 function playClip(root){
